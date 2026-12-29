@@ -1,0 +1,14 @@
+# slayarr, as in the install guide (slayarr.com/docs/?p=install): keep the two the same.
+# Start: docker compose up -d   Update: docker compose pull && docker compose up -d
+services:
+  slayarr:
+    image: ghcr.io/criticalvideo/slayarr
+    container_name: slayarr
+    restart: unless-stopped
+    ports: ["8080:8080", "8443:8443"]   # for Chromecast and AirPlay TVs: delete this line and add  network_mode: host
+    volumes: ["./data:/data"]
+    environment:
+      PUID: "1000"              # who owns the data folder (Unraid: 99 and 100)
+      PGID: "1000"
+      # TUNNEL_TOKEN: ""        # to watch away from home with a Cloudflare Tunnel: slayarr.com/docs/?p=tunnel
+    # gpus: all                 # an NVIDIA GPU, for the rare video that has to be re-encoded

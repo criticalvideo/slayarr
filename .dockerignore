@@ -1,0 +1,17 @@
+# The one image (Dockerfile) is built from the repo's root: only what it copies is sent.
+*
+!indexer/*.py
+!indexer/*.json
+!indexer/owner-key
+!remux/*.py
+!remux/logo.svg
+!cast/*.py
+!web
+!gateway/Caddyfile
+!gateway/home.sh
+!image
+web/version.json
+# The apps' no-server engine: only the apps load it, and it isn't in the public repo.
+web/*.test.js
+**/__pycache__
+**/.DS_Store

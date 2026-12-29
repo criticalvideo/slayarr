@@ -1,0 +1,132 @@
+{
+  "_comment": "Entities used to tag channels, events, guide programs and titles. Teams are [abbr, city, nickname, extra aliases...]. Matching is whole-word on normalized text (lowercase, no accents or punctuation).",
+  "leagues": [
+    {
+      "id": "nhl", "name": "NHL", "sport": "hockey",
+      "aliases": ["nhl", "national hockey league", "nhl hockey", "frozen frenzy"],
+      "teams": [
+        ["ANA", "Anaheim", "Ducks"], ["BOS", "Boston", "Bruins"], ["BUF", "Buffalo", "Sabres"],
+        ["CGY", "Calgary", "Flames"], ["CAR", "Carolina", "Hurricanes", "canes"], ["CHI", "Chicago", "Blackhawks", "hawks"],
+        ["COL", "Colorado", "Avalanche", "avs"], ["CBJ", "Columbus", "Blue Jackets"], ["DAL", "Dallas", "Stars"],
+        ["DET", "Detroit", "Red Wings"], ["EDM", "Edmonton", "Oilers"], ["FLA", "Florida", "Panthers"],
+        ["LAK", "Los Angeles", "Kings", "la kings"], ["MIN", "Minnesota", "Wild"], ["MTL", "Montreal", "Canadiens", "habs"],
+        ["NSH", "Nashville", "Predators", "preds"], ["NJD", "New Jersey", "Devils"], ["NYI", "New York", "Islanders", "isles"],
+        ["NYR", "New York", "Rangers"], ["OTT", "Ottawa", "Senators", "sens"], ["PHI", "Philadelphia", "Flyers"],
+        ["PIT", "Pittsburgh", "Penguins", "pens"], ["SJS", "San Jose", "Sharks"], ["SEA", "Seattle", "Kraken"],
+        ["STL", "St Louis", "Blues"], ["TBL", "Tampa Bay", "Lightning", "bolts"], ["TOR", "Toronto", "Maple Leafs", "leafs"],
+        ["UTA", "Utah", "Mammoth", "utah hockey club"], ["VAN", "Vancouver", "Canucks"], ["VGK", "Vegas", "Golden Knights"],
+        ["WSH", "Washington", "Capitals", "caps"], ["WPG", "Winnipeg", "Jets"]
+      ]
+    },
+    {
+      "id": "nba", "name": "NBA", "sport": "basketball",
+      "aliases": ["nba", "nba basketball", "nba whiparound", "crunchtime", "crunch time"],
+      "teams": [
+        ["ATL", "Atlanta", "Hawks"], ["BOS", "Boston", "Celtics"], ["BKN", "Brooklyn", "Nets"],
+        ["CHA", "Charlotte", "Hornets"], ["CHI", "Chicago", "Bulls"], ["CLE", "Cleveland", "Cavaliers", "cavs"],
+        ["DAL", "Dallas", "Mavericks", "mavs"], ["DEN", "Denver", "Nuggets"], ["DET", "Detroit", "Pistons"],
+        ["GSW", "Golden State", "Warriors", "dubs"], ["HOU", "Houston", "Rockets"], ["IND", "Indiana", "Pacers"],
+        ["LAC", "LA", "Clippers", "los angeles clippers"], ["LAL", "Los Angeles", "Lakers", "la lakers"], ["MEM", "Memphis", "Grizzlies"],
+        ["MIA", "Miami", "Heat"], ["MIL", "Milwaukee", "Bucks"], ["MIN", "Minnesota", "Timberwolves", "wolves"],
+        ["NOP", "New Orleans", "Pelicans"], ["NYK", "New York", "Knicks"], ["OKC", "Oklahoma City", "Thunder"],
+        ["ORL", "Orlando", "Magic"], ["PHI", "Philadelphia", "76ers", "sixers"], ["PHX", "Phoenix", "Suns"],
+        ["POR", "Portland", "Trail Blazers", "blazers"], ["SAC", "Sacramento", "Kings"], ["SAS", "San Antonio", "Spurs"],
+        ["TOR", "Toronto", "Raptors"], ["UTA", "Utah", "Jazz"], ["WAS", "Washington", "Wizards"]
+      ]
+    },
+    {
+      "id": "nfl", "name": "NFL", "sport": "football",
+      "aliases": ["nfl", "nfl football", "sunday night football", "monday night football", "thursday night football", "snf", "mnf", "tnf", "red zone", "redzone"],
+      "teams": [
+        ["ARI", "Arizona", "Cardinals"], ["ATL", "Atlanta", "Falcons"], ["BAL", "Baltimore", "Ravens"],
+        ["BUF", "Buffalo", "Bills"], ["CAR", "Carolina", "Panthers"], ["CHI", "Chicago", "Bears"],
+        ["CIN", "Cincinnati", "Bengals"], ["CLE", "Cleveland", "Browns"], ["DAL", "Dallas", "Cowboys"],
+        ["DEN", "Denver", "Broncos"], ["DET", "Detroit", "Lions"], ["GB", "Green Bay", "Packers"],
+        ["HOU", "Houston", "Texans"], ["IND", "Indianapolis", "Colts"], ["JAX", "Jacksonville", "Jaguars", "jags"],
+        ["KC", "Kansas City", "Chiefs"], ["LV", "Las Vegas", "Raiders"], ["LAC", "Los Angeles", "Chargers"],
+        ["LAR", "Los Angeles", "Rams"], ["MIA", "Miami", "Dolphins"], ["MIN", "Minnesota", "Vikings"],
+        ["NE", "New England", "Patriots", "pats"], ["NO", "New Orleans", "Saints"], ["NYG", "New York", "Giants"],
+        ["NYJ", "New York", "Jets"], ["PHI", "Philadelphia", "Eagles"], ["PIT", "Pittsburgh", "Steelers"],
+        ["SF", "San Francisco", "49ers", "niners"], ["SEA", "Seattle", "Seahawks"], ["TB", "Tampa Bay", "Buccaneers", "bucs"],
+        ["TEN", "Tennessee", "Titans"], ["WAS", "Washington", "Commanders"]
+      ]
+    },
+    {
+      "id": "mlb", "name": "MLB", "sport": "baseball",
+      "aliases": ["mlb", "mlb baseball", "world series", "big inning"],
+      "teams": [
+        ["ARI", "Arizona", "Diamondbacks", "dbacks"], ["ATH", "Sacramento", "Athletics", "oakland athletics"], ["ATL", "Atlanta", "Braves"],
+        ["BAL", "Baltimore", "Orioles"], ["BOS", "Boston", "Red Sox"], ["CHC", "Chicago", "Cubs"],
+        ["CWS", "Chicago", "White Sox"], ["CIN", "Cincinnati", "Reds"], ["CLE", "Cleveland", "Guardians"],
+        ["COL", "Colorado", "Rockies"], ["DET", "Detroit", "Tigers"], ["HOU", "Houston", "Astros"],
+        ["KC", "Kansas City", "Royals"], ["LAA", "Los Angeles", "Angels"], ["LAD", "Los Angeles", "Dodgers"],
+        ["MIA", "Miami", "Marlins"], ["MIL", "Milwaukee", "Brewers"], ["MIN", "Minnesota", "Twins"],
+        ["NYM", "New York", "Mets"], ["NYY", "New York", "Yankees"], ["PHI", "Philadelphia", "Phillies"],
+        ["PIT", "Pittsburgh", "Pirates"], ["SD", "San Diego", "Padres"], ["SF", "San Francisco", "Giants"],
+        ["SEA", "Seattle", "Mariners"], ["STL", "St Louis", "Cardinals"], ["TB", "Tampa Bay", "Rays"],
+        ["TEX", "Texas", "Rangers"], ["TOR", "Toronto", "Blue Jays", "jays"], ["WSH", "Washington", "Nationals", "nats"]
+      ]
+    },
+    {
+      "id": "mls", "name": "MLS", "sport": "soccer",
+      "aliases": ["mls", "major league soccer", "mls 360"],
+      "teams": [
+        ["ATL", "Atlanta", "Atlanta United"], ["ATX", "Austin", "Austin FC"], ["CLT", "Charlotte", "Charlotte FC"],
+        ["CHI", "Chicago", "Chicago Fire"], ["CIN", "Cincinnati", "FC Cincinnati"], ["COL", "Colorado", "Rapids"],
+        ["CLB", "Columbus", "Crew"], ["DC", "DC", "DC United", "D.C. United"], ["DAL", "Dallas", "FC Dallas"],
+        ["HOU", "Houston", "Dynamo"], ["MIA", "Miami", "Inter Miami"], ["LA", "Los Angeles", "Galaxy", "la galaxy"],
+        ["LAFC", "Los Angeles", "LAFC"], ["MIN", "Minnesota", "Minnesota United", "loons"], ["MTL", "Montreal", "CF Montreal"],
+        ["NSH", "Nashville", "Nashville SC"], ["NE", "New England", "Revolution", "revs"], ["NYC", "New York", "NYCFC", "new york city fc"],
+        ["RBNY", "New York", "Red Bulls"], ["ORL", "Orlando", "Orlando City"], ["PHI", "Philadelphia", "Union"],
+        ["POR", "Portland", "Timbers"], ["RSL", "Salt Lake", "Real Salt Lake"], ["SD", "San Diego", "San Diego FC"],
+        ["SJ", "San Jose", "Earthquakes"], ["SEA", "Seattle", "Sounders"], ["SKC", "Kansas City", "Sporting KC", "sporting kansas city"],
+        ["STL", "St Louis", "St Louis City"], ["TOR", "Toronto", "Toronto FC"], ["VAN", "Vancouver", "Whitecaps"]
+      ]
+    }
+  ],
+  "topics": [
+    {"id": "supercross", "sport": "motocross", "aliases": ["smx", "supermotocross", "super motocross", "supercross", "monster energy supercross", "pro motocross", "motocross", "ama motocross", "sx", "mx"]},
+    {"id": "f1", "sport": "motorsport", "aliases": ["f1", "formula 1", "formula one", "f1 tv"]},
+    {"id": "motogp", "sport": "motorsport", "aliases": ["motogp", "moto gp", "moto2", "moto3"]},
+    {"id": "nascar", "sport": "motorsport", "aliases": ["nascar", "cup series", "xfinity series", "truck series"]},
+    {"id": "indycar", "sport": "motorsport", "aliases": ["indycar", "indy car", "indy 500", "indianapolis 500"]},
+    {"id": "ufc", "sport": "mma", "aliases": ["ufc", "ultimate fighting championship", "ufc fight night", "mma", "pfl", "bellator"]},
+    {"id": "boxing", "sport": "boxing", "aliases": ["boxing", "boxeo", "dazn boxing", "top rank"]},
+    {"id": "wwe", "sport": "wrestling", "aliases": ["wwe", "raw", "smackdown", "nxt", "aew", "dynamite", "collision", "wrestling"]},
+    {"id": "epl", "sport": "soccer", "aliases": ["premier league", "epl", "english premier league", "goal rush"]},
+    {"id": "laliga", "sport": "soccer", "aliases": ["la liga", "laliga"]},
+    {"id": "seriea", "sport": "soccer", "aliases": ["serie a"]},
+    {"id": "bundesliga", "sport": "soccer", "aliases": ["bundesliga"]},
+    {"id": "ligue1", "sport": "soccer", "aliases": ["ligue 1"]},
+    {"id": "ucl", "sport": "soccer", "aliases": ["champions league", "ucl", "uefa champions league", "europa league", "uel", "conference league", "golazo show"]},
+    {"id": "liga_mx", "sport": "soccer", "aliases": ["liga mx"]},
+    {"id": "world_cup", "sport": "soccer", "aliases": ["world cup", "fifa world cup", "copa america", "gold cup", "euro 2028", "nations league"]},
+    {"id": "ncaaf", "sport": "football", "aliases": ["college football", "ncaaf", "ncaa football", "cfb"]},
+    {"id": "ncaab", "sport": "basketball", "aliases": ["college basketball", "ncaab", "ncaa basketball", "march madness"]},
+    {"id": "wnba", "sport": "basketball", "aliases": ["wnba"]},
+    {"id": "golf", "sport": "golf", "aliases": ["golf", "pga", "pga tour", "liv golf", "lpga", "ryder cup", "the masters"]},
+    {"id": "tennis", "sport": "tennis", "aliases": ["tennis", "atp", "wta", "wimbledon", "roland garros", "french open", "australian open", "us open tennis"]},
+    {"id": "cricket", "sport": "cricket", "aliases": ["cricket", "ipl", "t20", "test match"]},
+    {"id": "rugby", "sport": "rugby", "aliases": ["rugby", "six nations", "super rugby", "nrl"]},
+    {"id": "cycling", "sport": "cycling", "aliases": ["cycling", "tour de france", "giro", "vuelta"]},
+    {"id": "olympics", "sport": "olympics", "aliases": ["olympics", "olympic", "paralympics"]}
+  ],
+  "sports": {
+    "hockey": ["hockey", "ice hockey"],
+    "basketball": ["basketball", "hoops"],
+    "football": ["football", "american football"],
+    "baseball": ["baseball"],
+    "soccer": ["soccer", "futbol", "football"],
+    "motocross": ["motocross", "dirt bike", "moto"],
+    "motorsport": ["racing", "motorsport", "motorsports"],
+    "mma": ["mma", "fight", "fights"],
+    "boxing": ["boxing", "fight", "fights"],
+    "wrestling": ["wrestling"],
+    "golf": ["golf"],
+    "tennis": ["tennis"],
+    "cricket": ["cricket"],
+    "rugby": ["rugby"],
+    "cycling": ["cycling"],
+    "olympics": ["olympics"]
+  }
+}

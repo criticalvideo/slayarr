@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>slayarr</Name>
+  <Repository>ghcr.io/criticalvideo/slayarr</Repository>
+  <Registry>https://github.com/criticalvideo/slayarr/pkgs/container/slayarr</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/criticalvideo/slayarr/issues</Support>
+  <Project>https://github.com/criticalvideo/slayarr</Project>
+  <Overview>Click, type, watch: one search box over your IPTV playlist, Plex, Jellyfin and Emby, a player that works in any browser, and links you can send to a friend. Open the WebUI and it asks the rest. For Chromecast and AirPlay TVs from the server, set Network Type to Host.</Overview>
+  <Category>MediaApp:Video MediaServer:Video</Category>
+  <WebUI>http://[IP]:[PORT:8080]/tv/</WebUI>
+  <Icon>https://raw.githubusercontent.com/criticalvideo/slayarr/master/web/icon-512.png</Icon>
+  <Config Name="Port" Target="8080" Default="8080" Mode="tcp" Description="The one port everything is on." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Home traffic routing" Target="8443" Default="8443" Mode="tcp" Description="Lets video skip your tunnel when you're home: Settings, Home traffic routing." Type="Port" Display="always" Required="false" Mask="false">8443</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/slayarr" Mode="rw" Description="Your sources, keys and cached catalogs." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/slayarr</Config>
+  <Config Name="Recordings" Target="/data/recordings" Default="" Mode="rw" Description="Optional: a share for recordings, like /mnt/user/recordings. Empty: in the data folder." Type="Path" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Description="Who owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Who owns the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="Cloudflare Tunnel token" Target="TUNNEL_TOKEN" Default="" Description="Optional: to watch away from home. Point the tunnel's public hostname at http://localhost:8080." Type="Variable" Display="always" Required="false" Mask="true"/>
+</Container>

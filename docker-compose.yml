@@ -1,0 +1,210 @@
+# Settings live in .env (copy .env.example). Start or update with: docker compose up -d --build
+# Everything is reached through the gateway on one port (SITE_ADDRESS, default :8080):
+#   /tv/  the search app      /tv/player/  the player      /idx/  catalog API      /remux/  sidecar
+name: slayarr
+
+x-base: &base
+  network_mode: host        # services talk over 127.0.0.1; Dispatcharr on this host is reachable too
+  restart: unless-stopped
+  # 250 MB of logs at most per service: five 50 MB files, then the oldest goes.
+  logging:
+    driver: json-file
+    options:
+      max-size: "50m"
+      max-file: "5"
+
+services:
+  indexer:
+    <<: *base
+    build:
+      context: ./indexer
+      network: host             # the host's DNS: Docker's build network sometimes can't resolve names
+    image: slayarr-indexer:local
+    pull_policy: build
+    container_name: slayarr-indexer
+    init: true
+    environment:
+      LISTEN: 127.0.0.1:${INDEXER_PORT:-9193}
+      # Sources (Xtream Codes, Plex, Jellyfin, Emby) are added in the app as admin (Settings › Sources)
+      # and kept in the data volume (sources.json). Lines below are only read once, into it, the
+      # first time a server that had them in .env starts.
+      XTREAM_URL: ${XTREAM_URL:-}
+      XTREAM_USER: ${XTREAM_USER:-}
+      XTREAM_PASS: ${XTREAM_PASS:-}
+      XTREAM_NAME: ${XTREAM_NAME:-}
+      XTREAM2_URL: ${XTREAM2_URL:-}
+      XTREAM2_USER: ${XTREAM2_USER:-}
+      XTREAM2_PASS: ${XTREAM2_PASS:-}
+      XTREAM2_NAME: ${XTREAM2_NAME:-}
+      XTREAM3_URL: ${XTREAM3_URL:-}
+      XTREAM3_USER: ${XTREAM3_USER:-}
+      XTREAM3_PASS: ${XTREAM3_PASS:-}
+      XTREAM3_NAME: ${XTREAM3_NAME:-}
+      XTREAM4_URL: ${XTREAM4_URL:-}
+      XTREAM4_USER: ${XTREAM4_USER:-}
+      XTREAM4_PASS: ${XTREAM4_PASS:-}
+      XTREAM4_NAME: ${XTREAM4_NAME:-}
+      XTREAM5_URL: ${XTREAM5_URL:-}
+      XTREAM5_USER: ${XTREAM5_USER:-}
+      XTREAM5_PASS: ${XTREAM5_PASS:-}
+      XTREAM5_NAME: ${XTREAM5_NAME:-}
+      AUTH: ${AUTH:-key}
+      APP_KEY: ${APP_KEY:-}
+      ADMIN_KEY: ${ADMIN_KEY:-}
+      BASIC_AUTH: ${BASIC_AUTH:-}
+      FEATURE_KALSHI: ${FEATURE_KALSHI:-1}
+      FEATURE_SERVER_AUDIO: ${FEATURE_SERVER_AUDIO:-1}
+      FEATURE_CATCHUP: ${FEATURE_CATCHUP:-1}
+      FEATURE_LIST: ${FEATURE_LIST:-1}
+      FEATURE_SKIPS: ${FEATURE_SKIPS:-1}
+      FEATURE_SKIPS_LISTEN: ${FEATURE_SKIPS_LISTEN:-1}
+      FEATURE_MCP: ${FEATURE_MCP:-1}
+      FEATURE_MCP_USERS: ${FEATURE_MCP_USERS:-1}
+      FEATURE_AUTOCAST: ${FEATURE_AUTOCAST:-1}
+      FEATURE_DVR: ${FEATURE_DVR:-1}
+      DVR_MAX_GB: ${DVR_MAX_GB:-}
+      DVR_KEEP_DAYS: ${DVR_KEEP_DAYS:-}
+      SKIPS_LISTEN_PER_DAY: ${SKIPS_LISTEN_PER_DAY:-20}
+      TIDB_API_KEY: ${TIDB_API_KEY:-}
+      REMUX_URL: http://127.0.0.1:${REMUX_PORT:-9192}   # /admin/sessions asks the sidecar
+      CAST_URL: http://127.0.0.1:${CAST_PORT:-9195}     # /mcp asks the cast server for TVs and playback
+      WEB_DIR: /web
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      HOME_PORT: ${HOME_PORT:-8443}
+      HOME_URL: ${HOME_URL:-}             # its https address at home, when it's not lancert's (docs/home-video.md)
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
+      UPDATE_CHECK: ${UPDATE_CHECK:-1}
+      LANGS: ${LANGS:-en}
+      EVENT_TZ: ${EVENT_TZ:-America/New_York}
+      SPORTS_LEAGUES: ${SPORTS_LEAGUES:-}
+      SPORTS_DEFAULT: ${SPORTS_DEFAULT:-}
+      SPORTS_MARKET: ${SPORTS_MARKET:-}
+      SPORTS_FEED: ${SPORTS_FEED:-}       # default: the central feed, https://sports.slayarr.com
+      SPORTS_PASS: ${SPORTS_PASS:-}       # Premium: live scores, odds, Kalshi
+      DISCORD_WEBHOOK: ${DISCORD_WEBHOOK:-}
+      PLEX_URL: ${PLEX_URL:-}
+      PLEX_TOKEN: ${PLEX_TOKEN:-}
+      PLEX_EVERY: ${PLEX_EVERY:-3600}
+      PLEX_WHOLE_EVERY: ${PLEX_WHOLE_EVERY:-86400}
+      JELLYFIN_URL: ${JELLYFIN_URL:-}
+      JELLYFIN_KEY: ${JELLYFIN_KEY:-}
+      JELLYFIN_NAME: ${JELLYFIN_NAME:-}
+      EMBY_URL: ${EMBY_URL:-}
+      EMBY_KEY: ${EMBY_KEY:-}
+      EMBY_NAME: ${EMBY_NAME:-}
+      MEDIA_EVERY: ${MEDIA_EVERY:-3600}
+      LIVE_EVERY: ${LIVE_EVERY:-600}
+      VOD_EVERY: ${VOD_EVERY:-3600}
+      SERIES_EVERY: ${SERIES_EVERY:-3600}
+      EPG_EVERY: ${EPG_EVERY:-14400}
+      IMG_CACHE_MB: ${IMG_CACHE_MB:-300}
+      DEBUG_LOG: ${DEBUG_LOG:-0}   # 1: the extra play-by-play lines; see /admin/debug
+    volumes:
+      - indexer-data:/data      # cached catalogs: restarts are instant
+      - ./web:/web:ro           # the app + player; live on git pull, no rebuild
+
+  remux:
+    <<: *base
+    build:
+      context: ./remux
+      network: host
+    image: slayarr-remux:local
+    pull_policy: build
+    container_name: slayarr-remux
+    init: true                  # reaps ffmpeg children cleanly
+    environment:
+      LISTEN: 127.0.0.1:${REMUX_PORT:-9192}
+      UPSTREAM: ${DISPATCHARR_URL:-}
+      UPSTREAM_ROUTES: /idx/=http://127.0.0.1:${INDEXER_PORT:-9193}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      AUTH: ${AUTH:-key}
+      ACCESS_KEY: ${APP_KEY:-}
+      BASIC_AUTH: ${BASIC_AUTH:-}
+      INDEXER_URL: http://127.0.0.1:${INDEXER_PORT:-9193}/idx   # named keys, admin key, feature switches
+      FEATURE_SERVER_AUDIO: ${FEATURE_SERVER_AUDIO:-1}
+      AUDIO_BITRATE: ${AUDIO_BITRATE:-192k}
+      AUDIO_CHANNELS: ${AUDIO_CHANNELS:-2}
+      VIDEO_ENCODER: ${VIDEO_ENCODER:-auto}
+      MAX_SESSIONS: ${MAX_SESSIONS:-4}
+      PACE_AHEAD: ${PACE_AHEAD:-30}
+      DEBUG_LOG: ${DEBUG_LOG:-0}
+      DVR_DIR: /dvr
+    volumes:
+      - ${RECORDINGS_DIR:-./recordings}:/dvr   # recordings: a normal folder, any drive
+    # HLS sessions keep the watched part of a movie under /tmp/remux until 10 minutes after
+    # the last request, so /tmp must not be a tmpfs (RAM).
+
+  gateway:
+    <<: *base
+    image: caddy:2
+    container_name: slayarr-gateway
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
+      INDEXER_PORT: ${INDEXER_PORT:-9193}
+      REMUX_PORT: ${REMUX_PORT:-9192}
+      DISPATCHARR_URL: ${DISPATCHARR_URL:-}
+      APP_HOST: ${APP_HOST:-}
+      CAST_PORT: ${CAST_PORT:-9195}
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./downloads:/srv/downloads:ro    # the Android app at /apk, when there's one to hand out
+      - gateway-data:/data      # HTTPS certificates, when SITE_ADDRESS is a domain
+
+  # Home traffic routing: slayarr over https on HOME_PORT, once Settings › Your server › Home traffic routing got it a certificate.
+  home:
+    <<: *base
+    image: caddy:2
+    container_name: slayarr-home
+    command: sh /home.sh
+    environment:
+      HOMEVIDEO_DIR: /indexer/homevideo
+      HOME_PORT: ${HOME_PORT:-8443}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
+    volumes:
+      - ./gateway/home.sh:/home.sh:ro
+      - indexer-data:/indexer:ro
+
+  # Optional: cast from the server to a Chromecast or AirPlay TV on its network, from any browser
+  # anywhere (the player's TV button). Enable with COMPOSE_PROFILES=cast (or tunnel,cast).
+  # Host networking finds TVs by mDNS on Linux; Docker Desktop never hears it, so there the server
+  # sweeps the home network for them (cast/server.py). CAST_BASE: how a TV reaches it on Docker Desktop.
+  cast:
+    <<: *base
+    build:
+      context: ./cast
+      network: host
+    image: slayarr-cast:local
+    pull_policy: build
+    container_name: slayarr-cast
+    init: true
+    profiles: [cast]
+    environment:
+      LISTEN: 127.0.0.1:${CAST_PORT:-9195}
+      AUTH: ${AUTH:-key}
+      ACCESS_KEY: ${APP_KEY:-}
+      BASIC_AUTH: ${BASIC_AUTH:-}
+      INDEXER_URL: http://127.0.0.1:${INDEXER_PORT:-9193}/idx   # who has a key
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8080}
+      CAST_DEVICES: ${CAST_DEVICES:-}
+      CAST_BASE: ${CAST_BASE:-}
+      DATA_DIR: /data
+      DEBUG_LOG: ${DEBUG_LOG:-0}
+    volumes:
+      - cast-data:/data         # the TVs it knows: one that's off can still be woken after a restart
+
+  # Optional Cloudflare Tunnel, enabled with COMPOSE_PROFILES=tunnel. In the Cloudflare
+  # dashboard, point the tunnel's public hostname at http://localhost:8080 (the gateway).
+  tunnel:
+    <<: *base
+    image: cloudflare/cloudflared:latest
+    container_name: slayarr-tunnel
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+volumes:
+  indexer-data:
+  gateway-data:
+  cast-data:

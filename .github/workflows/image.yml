@@ -1,0 +1,72 @@
+# Builds the one image (Dockerfile) for Intel and ARM machines and puts it on GitHub's registry,
+# where INSTALL.md's commands fetch it: ghcr.io/criticalvideo/slayarr.
+#   a tag v1.2.3    ->  :1.2.3 and :latest, after the tests pass
+#   run by hand     ->  :edge, to try a build before tagging it
+name: image
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    if: github.repository == 'criticalvideo/slayarr'
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: ffmpeg, for the converter's tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: cd indexer && python3 -m unittest discover -s tests
+      - run: cd remux && python3 -m unittest discover -s tests
+      - run: cd cast && python3 -m unittest discover -s tests
+      - run: node web/engine.test.js && node web/sheet.test.js && node web/qr.test.js
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write, packages: write }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }  # the tag with its message: the release's notes
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: What to call it
+        id: name
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v=${GITHUB_REF_NAME#v}
+            echo "tags=ghcr.io/criticalvideo/slayarr:$v,ghcr.io/criticalvideo/slayarr:latest" >> "$GITHUB_OUTPUT"
+            echo "version=$v" >> "$GITHUB_OUTPUT"
+          else
+            echo "tags=ghcr.io/criticalvideo/slayarr:edge" >> "$GITHUB_OUTPUT"
+            echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "built=$(date -u +'%Y-%m-%d %H:%M')" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.name.outputs.tags }}
+          build-args: |
+            VERSION=${{ steps.name.outputs.version }}
+            BUILT=${{ steps.name.outputs.built }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Last, so nobody hears of a version they can't fetch yet: every server asks GitHub for its
+      # latest release once a day (indexer/updates.py) and shows its owner these notes.
+      - name: Tell the servers
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "slayarr ${GITHUB_REF_NAME#v}" --notes "$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>slayarr: click, type, watch</title>
+    <meta name="description" content="Your IPTV playlist, Plex, Jellyfin and Emby behind one search box. Type a team or a title and it plays. Free and open source, on your own server." />
+    <meta property="og:title" content="slayarr: click, type, watch" />
+    <meta property="og:description" content="Your IPTV playlist, Plex, Jellyfin and Emby behind one search box. Typing is faster than a remote." />
+    <meta property="og:image" content="https://slayarr.com/icon-512.png" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+    <nav class="top">
+        <a class="brand" href="./"><img src="logo.svg" alt="slayarr" /></a>
+        <span class="grow"></span>
+        <a href="#features">FEATURES</a>
+        <a href="#install">INSTALL</a>
+        <a href="docs/">DOCS</a>
+        <a href="https://github.com/criticalvideo/slayarr">GITHUB</a>
+    </nav>
+
+    <!-- The story, acted out in the middle of the page (story.js): the remote's way, then slayarr's.
+         The headline changes with the picture. Without motion it stands still on the last scene. -->
+    <header class="hero" id="story">
+        <img class="logo" src="logo.svg" alt="slayarr" />
+        <h1><span class="sr">Click. Type. Watch.</span><span id="st-h" aria-hidden="true">Click. Type. Watch.</span></h1>
+        <p class="sub" id="st-p" aria-hidden="true">One box for everything you can watch.</p>
+
+        <div class="stage" id="st" data-scene="slayarr" aria-hidden="true">
+            <div class="tvset"><div class="scr" id="st-tv"></div><i class="stand"></i></div>
+            <div class="hand">
+                <div class="remote" id="st-remote">
+                    <i class="pw"></i>
+                    <div class="pad"><i data-k="up"></i><i data-k="left"></i><i data-k="ok">OK</i><i data-k="right"></i><i data-k="down"></i></div>
+                    <div class="keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="phone"><div class="face">
+                    <div class="modes" id="st-tabs"><b>LIVE</b><b>TV</b><b>MOVIES</b><b>SPORTS</b></div>
+                    <div class="q"><span class="p">&gt;</span><span id="st-q"></span><span class="caret"></span></div>
+                    <div id="st-rows"></div>
+                </div></div>
+            </div>
+        </div>
+
+        <div class="score" aria-hidden="true">
+            <span class="r"><b id="st-r">0</b> remote clicks</span>
+            <span class="s"><b id="st-s">0</b> slayarr taps</span>
+        </div>
+        <div class="scenes" id="st-nav">
+            <button data-s="typing">typing</button><button data-s="apps">apps</button><button data-s="guides">guides</button><button data-s="slayarr">slayarr</button><button id="st-pause">pause</button>
+        </div>
+
+        <p class="lede">slayarr puts your IPTV playlist, Plex, Jellyfin and Emby behind one search box. Type a team or a title and it plays.</p>
+        <div class="cta">
+            <a class="btn" href="#install">Install it</a>
+            <a class="btn ghost" href="#cast">See what it does</a>
+        </div>
+        <p class="fine">Free and open source. Runs on your own machine. iPhone and Android apps are in testing.</p>
+    </header>
+
+    <!-- Then the questions the story leaves, one per screen, each answered by its picture. -->
+    <section class="beat" id="cast">
+        <p class="pre">I have a $1500 phone. Why am I using a $20 TV box and its terrible remote?</p>
+        <h2>Why can't I just cast it?</h2>
+        <p class="ans">You can. Then put the phone away.</p>
+        <div class="shot" data-media="cast"><div class="stage" id="bt-cast" aria-hidden="true">
+            <div class="tvset"><div class="scr"></div><i class="stand"></i></div>
+            <div class="hand"><div class="phone"><div class="face">
+                <div class="m">PLAY ON</div>
+                <div class="pick2" data-tv><span>Living Room TV</span></div><div class="pick2"><span>Bedroom TV</span></div><div class="pick2"><span>This phone</span></div>
+            </div></div></div>
+            <p class="cap"></p>
+        </div></div>
+        <ul class="facts">
+            <li><b>Your phone can leave the house.</b> The server does the casting.</li>
+            <li><b>The next episode starts by itself.</b> Queue up a few things if you like.</li>
+            <li><b>Anything signed in is the remote.</b> AirPlay, Chromecast and Roku.</li>
+            <li><b>Channel dropped out?</b> The TV says so and waits for it.</li>
+        </ul>
+    </section>
+
+    <section class="beat" id="auto">
+        <h2>Why isn't this just happening for me?</h2>
+        <p class="ans">It is.</p>
+        <div class="stage solo" id="bt-auto" aria-hidden="true">
+            <div class="tvset"><div class="scr"></div><i class="stand"></i></div>
+            <p class="cap"></p>
+        </div>
+        <div class="scenes" id="au-nav"><button>tv off</button><button>game on</button><button>scoreboard</button></div>
+        <ul class="facts">
+            <li><b>Pick a TV and your teams, once.</b> When they play, the TV wakes up with the game on.</li>
+            <li><b>Your team isn't on?</b> You get the closest game instead.</li>
+            <li><b>Between games?</b> Turn on the scoreboard: scores, what's next and the weather.</li>
+            <li><b>Not today?</b> Stop it at the TV and it stays off until tomorrow.</li>
+        </ul>
+    </section>
+
+    <section class="beat" id="railgun">
+        <h2>My mom can't work her TV.</h2>
+        <p class="ans">So work it for her. From your house.</p>
+        <div class="shot" data-media="railgun"><div id="bt-gun" aria-hidden="true">
+            <div class="far">
+                <div class="you"><div class="phone"><div class="face">
+                    <div class="k">PLAY ON</div>
+                    <div class="pick2">My TV</div><div class="pick2" data-tv>Mom's TV</div>
+                </div></div><small>your house</small></div>
+                <div class="wire"><small>200 miles</small><i></i></div>
+                <div class="house">
+                    <svg viewBox="0 0 440 340"><path d="M20 132 220 16l200 116v194H20z" /><path class="sofa" d="M236 326v-26q0-10 10-10h54q2-24 18-24t18 24h54q10 0 10 10v26z" /></svg>
+                    <div class="gun"><i></i><u></u></div><small class="gl">railgun™</small>
+                    <div class="waves"><i></i><i></i><i></i></div>
+                    <div class="tvset"><div class="scr"></div><i class="stand"></i></div>
+                    <small class="hl">Mom's house</small>
+                </div>
+            </div>
+            <p class="cap"></p>
+        </div></div>
+        <p class="note">A railgun™ is a small board you plug in at someone else's house. Their TVs join your list, and they don't touch a thing.</p>
+        <p class="fine"><span class="tag">NOT OUT YET</span> We're still testing. <a href="docs/?p=railguns">How it works</a></p>
+    </section>
+
+    <section class="beat" id="ask">
+        <h2>Why can't I just ask my AI?</h2>
+        <p class="ans">Go ahead. Ask it anything.</p>
+        <div class="shot" data-media="mcp"><div class="app chat talk" id="bt-ask">
+            <div class="bub me">put the chiefs game on the bedroom tv</div>
+            <div class="bub">Done. Chiefs at Broncos is on the Bedroom TV.</div>
+            <div class="bub me">where do babies come from?</div>
+            <div class="bub">You have <b>Storks</b> (2016). Want it on the TV?</div>
+            <div class="bub me">is the earth even a globe?</div>
+            <div class="bub">Yes. But <b>Behind the Curve</b> (2018) is a fun watch.</div>
+        </div></div>
+        <p class="fine">Works with Claude, ChatGPT and Grok. It knows what you can play and which TVs you have.</p>
+    </section>
+
+    <main id="features">
+        <!-- Each feature's picture is .shot. Until there's a recording for it, the drawing inside
+             shows. Drop media/NAME.mp4 (or .webm, .gif) in and it takes the drawing's place:
+             site/README.md has the names. -->
+        <section class="feature">
+            <div class="say">
+                <span class="n">01</span>
+                <h2>Search, tap, watch</h2>
+                <p>Every channel, movie and show you have, searched on your device as you type. No spinner, no menus, no waiting on a server.</p>
+                <ul>
+                    <li><b>It forgives.</b> <code>parted</code> finds The Departed. <code>breakingbad</code>, <code>spidrman</code> and <code>oceans eleven</code> all land.</li>
+                    <li><b>One box for everything.</b> Live TV, movies, shows, sports, and your Plex, Jellyfin or Emby beside your playlist.</li>
+                    <li><b>It plays anywhere.</b> MKVs, Dolby sound and raw TV streams play in any browser, on a phone, and on AirPlay and Chromecast.</li>
+                </ul>
+            </div>
+            <div class="shot" data-media="search">
+                <div class="app mini">
+                    <div class="q"><span class="p">&gt;</span>parted</div>
+                    <div class="row sel"><span class="b">2006</span><div class="c"><div class="t">The <mark>Departed</mark></div><div class="m">4K · Dolby · 2h 31m · Plex</div></div></div>
+                    <div class="row"><span class="b">2008</span><div class="c"><div class="t"><mark>Departures</mark></div><div class="m">HD · 2h 10m</div></div></div>
+                    <div class="row"><span class="b">1998</span><div class="c"><div class="t">Dearly De<mark>parted</mark></div><div class="m">HD · 1h 46m</div></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="feature flip">
+            <div class="say">
+                <span class="n">02</span>
+                <h2>Sports, by team</h2>
+                <p>Type your team. You get the game, when it starts, whether it's on yet, and every channel showing it. One tap and it's playing.</p>
+                <ul>
+                    <li><b>No more channel hunting.</b> Games are matched to your own channels, so the right one is already picked.</li>
+                    <li><b>Live scores and odds on the game.</b> Scores, betting lines and Kalshi's win chances, right on the row and in the player.</li>
+                    <li><b>Every league you follow.</b> NFL, college, NBA, NHL, MLB, soccer, UFC, boxing, F1 and more.</li>
+                </ul>
+                <p class="note">Schedules are free. Live scores, odds and Kalshi are free while we're testing and will be part of Premium.</p>
+            </div>
+            <div class="shot" data-media="sports">
+                <div class="app mini">
+                    <div class="q"><span class="p">&gt;</span>tenn</div>
+                    <div class="game">
+                        <div class="gh"><span class="b live">LIVE</span><span class="m">NCAAF · 3rd 7:42</span></div>
+                        <div class="side"><span><img src="teams/tennessee.png" alt="" />Tennessee</span><b>24</b></div>
+                        <div class="side"><span><img src="teams/alabama.png" alt="" />Alabama</span><b>17</b></div>
+                        <div class="bar"><i style="width:71%"></i></div>
+                        <div class="m">Tennessee 71% · TENN -3.5 · O/U 52.5</div>
+                        <div class="k3 form"><span class="l5"><i class="w" style="--h:40%"></i><i class="w" style="--h:22%"></i><i class="l" style="--h:14%"></i><i class="w" style="--h:30%"></i><i class="w" style="--h:46%"></i></span><span class="k">LAST 5</span><span class="l5"><i class="w" style="--h:12%"></i><i class="l" style="--h:34%"></i><i class="w" style="--h:20%"></i><i class="l" style="--h:26%"></i><i class="l" style="--h:10%"></i></span></div>
+                        <div class="chips"><span class="chip on">▶ SEC Network</span><span class="chip">ESPN+</span><span class="chip">more ▾</span></div>
+                    </div>
+                    <div class="row"><span class="b soon">SAT 2:30p</span><div class="c"><div class="t">Tennessee <span class="vs">vs</span> Vanderbilt</div><div class="m">NCAAF · ESPN2</div></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="feature">
+            <div class="say">
+                <span class="n">03</span>
+                <h2>Send a link. They watch.</h2>
+                <p>Talking about a game or a movie? Send the link. Your friend taps it and it plays in their browser.</p>
+                <ul>
+                    <li><b>Nothing to install, nothing to sign in to.</b> The link carries its own pass, so it just opens.</li>
+                    <li><b>Links that run out.</b> Share the game for three hours, or a movie for the weekend.</li>
+                    <li><b>Watch together.</b> Start a party from any movie or episode: everyone stays in sync and reactions float up the screen.</li>
+                </ul>
+            </div>
+            <div class="shot" data-media="share">
+                <div class="app mini chat">
+                    <div class="bub me">you watching the Tennessee game?</div>
+                    <div class="bub">no idea what channel it's on</div>
+                    <div class="bub me link"><span class="u">tv.yourname.com/tv/…</span><span class="card"><b>Tennessee at Alabama</b><i>LIVE · tap to watch</i></span></div>
+                    <div class="bub">ok that just worked 🔥</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="feature flip">
+            <div class="say">
+                <span class="n">04</span>
+                <h2>EPGenius, built in</h2>
+                <p>Use <a href="https://epgenius.org">EPGenius</a>? Paste your link once. slayarr takes its hand-made guide, logos and channel picks and puts them on your playlist.</p>
+                <ul>
+                    <li><b>A guide where your provider has none.</b> Channels with empty listings get real ones.</li>
+                    <li><b>The good version of each channel first.</b> EPGenius's picks rise to the top of your search.</li>
+                    <li><b>It stays current.</b> The list is read again every few hours, so you set it up once.</li>
+                </ul>
+            </div>
+            <div class="shot" data-media="epgenius">
+                <div class="app mini">
+                    <div class="q"><span class="p">&gt;</span>espn</div>
+                    <div class="row sel"><span class="b live">LIVE</span><div class="c"><div class="t">ESPN <span class="pick">PICK</span></div><div class="m">NOW College GameDay · NEXT 12:00p Texas at Texas A&amp;M</div></div></div>
+                    <div class="row"><span class="b live">LIVE</span><div class="c"><div class="t">ESPN2 <span class="pick">PICK</span></div><div class="m">NOW SportsCenter · NEXT 1:00p First Take</div></div></div>
+                    <div class="row other"><span class="b">LIVE</span><div class="c"><div class="t">ESPN (backup)</div><div class="m">NOW College GameDay</div></div></div>
+                </div>
+            </div>
+        </section>
+
+   </main>
+
+    <section class="install" id="install">
+        <h2>One command. Then it asks you the rest.</h2>
+        <p>On any machine with Docker. Open it in a browser, pick your key, paste your playlist, and you're searching.</p>
+        <div class="cmd"><code id="cmd">mkdir slayarr && cd slayarr && curl -fsSLO https://slayarr.com/compose.yaml && docker compose up -d</code><button id="copy">COPY</button></div>
+        <p class="fine">Then open <code>http://&lt;that machine&gt;:8080/tv/</code>. To update, in that folder: <code>docker compose pull &amp;&amp; docker compose up -d</code></p>
+        <div class="cta">
+            <a class="btn" href="docs/?p=install">The full docs</a>
+            <a class="btn ghost" href="https://github.com/criticalvideo/slayarr">Source on GitHub</a>
+        </div>
+        <p class="fine">Unraid, Synology, Portainer, TrueNAS and CasaOS are in the guide, and so is watching away from home.</p>
+    </section>
+
+    <footer>
+        <img src="logo.svg" alt="slayarr" />
+        <p>Open source under the AGPL. slayarr is a player and a search box: it comes with no channels,
+            movies or shows. You bring your own playlist or library.</p>
+        <p><a href="docs/">Docs</a> · <a href="docs/?p=install">Install</a> · <a href="https://github.com/criticalvideo/slayarr">GitHub</a></p>
+    </footer>
+
+    <script src="story.js"></script>
+    <script src="site.js"></script>
+</body>
+</html>

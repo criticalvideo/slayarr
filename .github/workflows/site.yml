@@ -1,0 +1,25 @@
+# Publishes slayarr.com (site/, on Cloudflare Pages) when the site or the install guide changes.
+# Only the site folder is sent: Cloudflare never reads this repository. site/README.md.
+# master only: slayarr.com is live. develop never publishes it.
+name: site
+on:
+  push:
+    branches: [master]
+    paths: ["site/**", "docs/**", "INSTALL.md", ".github/workflows/site.yml"]
+  workflow_dispatch:
+concurrency: { group: site, cancel-in-progress: true }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Copy the docs (one source of truth) beside their reader page
+        run: cp INSTALL.md docs/*.md site/docs/
+      - name: What recordings there are, so the page asks once
+        run: ls site/media > site/media/index.txt
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 8c90434617c427e1859eafce8744c9e6
+          command: pages deploy site --project-name=slayarr --branch=master --commit-dirty=true

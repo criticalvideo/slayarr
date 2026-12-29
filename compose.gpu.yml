@@ -1,0 +1,14 @@
+# NVIDIA GPU for the sidecar's video encoding (only used when video can't be copied).
+# Needs the NVIDIA Container Toolkit. Enable in .env:
+#   COMPOSE_FILE=docker-compose.yml:compose.gpu.yml
+services:
+  remux:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]

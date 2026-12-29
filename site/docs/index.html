@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>slayarr docs</title>
+    <meta name="description" content="slayarr docs: install it, add your sources, cast to your TVs, watch away from home and share links." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../site.css" />
+</head>
+<body>
+    <nav class="top">
+        <a class="brand" href="../"><img src="../logo.svg" alt="slayarr" /></a>
+        <span class="grow"></span>
+        <a href="../#features">FEATURES</a>
+        <a href="./">DOCS</a>
+        <a href="https://github.com/criticalvideo/slayarr">GITHUB</a>
+    </nav>
+
+    <div class="docs-wrap">
+        <aside class="docs-nav" id="docs-nav" aria-label="Documentation sections"></aside>
+        <div class="docs-main">
+            <article class="doc" id="doc"><p>Loading docs…</p></article>
+            <nav class="doc-pager" id="doc-pager" aria-label="Section navigation"></nav>
+        </div>
+    </div>
+
+    <footer>
+        <img src="../logo.svg" alt="slayarr" />
+        <p><a href="../">Home</a> · <a href="./">Docs</a> · <a href="https://github.com/criticalvideo/slayarr">GitHub</a></p>
+    </footer>
+
+    <script src="../md.js"></script>
+    <script>
+        const REPO = 'https://github.com/criticalvideo/slayarr/blob/master/';
+        const GROUPS = [
+            ['START', [
+                { id: 'install', title: 'Install', file: 'INSTALL.md', repoPath: 'INSTALL.md' },
+                { id: 'sources', title: 'Your sources', file: 'sources.md', repoPath: 'docs/sources.md' },
+            ]],
+            ['WATCH', [
+                { id: 'search', title: 'Search', file: 'search.md', repoPath: 'docs/search.md' },
+                { id: 'sports', title: 'Sports & Premium', file: 'sports.md', repoPath: 'docs/sports.md' },
+                { id: 'casting', title: 'Casting to TVs', file: 'casting.md', repoPath: 'docs/casting.md' },
+                { id: 'mcp', title: 'AI assistant', file: 'mcp.md', repoPath: 'docs/mcp.md' },
+            ]],
+            ['SHARE & AWAY', [
+                { id: 'tunnel', title: 'Away from home', file: 'tunnel.md', repoPath: 'docs/tunnel.md' },
+                { id: 'home-video', title: 'Home traffic routing', file: 'home-video.md', repoPath: 'docs/home-video.md' },
+                { id: 'sharing', title: 'Links and people', file: 'sharing.md', repoPath: 'docs/sharing.md' },
+                { id: 'railguns', title: 'Railguns (soon)', file: 'railguns.md', repoPath: 'docs/railguns.md' },
+            ]],
+            ['LOOK IT UP', [
+                { id: 'features', title: 'What’s free', file: 'features.md', repoPath: 'docs/features.md' },
+                { id: 'reference', title: 'Commands', file: 'reference.md', repoPath: 'docs/reference.md' },
+                { id: 'options', title: 'Server options', file: 'options.md', repoPath: 'docs/options.md' },
+            ]],
+        ];
+        const PAGES = GROUPS.flatMap(([, pages]) => pages);
+        const byId = Object.fromEntries(PAGES.map((p) => [p.id, p]));
+        const cache = new Map();
+        const navEl = document.getElementById('docs-nav');
+        const docEl = document.getElementById('doc');
+        const pagerEl = document.getElementById('doc-pager');
+
+        const currentId = () => {
+            const p = new URLSearchParams(location.search).get('p');
+            return byId[p] ? p : 'install';
+        };
+
+        // A list down the side; on a phone, one menu.
+        function drawNav(active) {
+            const menu = document.createElement('select');
+            menu.setAttribute('aria-label', 'Docs page');
+            menu.onchange = () => go(menu.value, '');
+            const kids = GROUPS.flatMap(([name, pages]) => {
+                const head = document.createElement('div'), group = document.createElement('optgroup');
+                head.className = 'gh';
+                head.textContent = group.label = name;
+                menu.append(group);
+                return [head, ...pages.map((p) => {
+                    group.append(new Option(p.title, p.id, false, p.id === active));
+                    const a = document.createElement('a');
+                    a.href = `?p=${p.id}`;
+                    a.textContent = p.title;
+                    if (p.id === active) a.className = 'on';
+                    a.onclick = (e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        go(p.id, '');
+                    };
+                    return a;
+                })];
+            });
+            navEl.replaceChildren(menu, ...kids);
+        }
+
+        function drawPager(active) {
+            const i = PAGES.findIndex((p) => p.id === active);
+            const prev = PAGES[i - 1], next = PAGES[i + 1];
+            pagerEl.replaceChildren();
+            if (prev) {
+                const a = document.createElement('a');
+                a.href = `?p=${prev.id}`;
+                a.className = 'prev';
+                a.textContent = `← ${prev.title}`;
+                a.onclick = (e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); go(prev.id, ''); } };
+                pagerEl.append(a);
+            }
+            if (next) {
+                const a = document.createElement('a');
+                a.href = `?p=${next.id}`;
+                a.className = 'next';
+                a.textContent = `${next.title} →`;
+                a.onclick = (e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); go(next.id, ''); } };
+                pagerEl.append(a);
+            }
+        }
+
+        async function load(id, hash = '') {
+            const page = byId[id] || PAGES[0];
+            drawNav(page.id);
+            drawPager(page.id);
+            document.title = `${page.title} · slayarr docs`;
+            try {
+                let text = cache.get(page.id);
+                if (text == null) {
+                    const r = await fetch(page.file);
+                    if (!r.ok) throw new Error(r.status);
+                    text = await r.text();
+                    cache.set(page.id, text);
+                }
+                docEl.innerHTML = markdown(text);
+                docEl.querySelectorAll('a').forEach((a) => {
+                    let h = a.getAttribute('href') || '';
+                    // The guides link to each other as files, so the links work on GitHub too:
+                    // one of ours becomes its page here, any other file its page on GitHub.
+                    if (!/^(https?:|#|mailto:|\?)/.test(h)) {
+                        const u = new URL(h, REPO + page.repoPath), to = PAGES.find((p) => REPO + p.repoPath === u.origin + u.pathname);
+                        h = to ? `?p=${to.id}${u.hash}` : u.href;
+                        a.href = h;
+                    }
+                    if (h.startsWith('?p=')) {
+                        a.onclick = (e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            e.preventDefault();
+                            const u = new URL(h, location.href);
+                            go(u.searchParams.get('p') || 'install', u.hash);
+                        };
+                    }
+                });
+                docEl.querySelectorAll('pre').forEach((pre) => {
+                    const b = document.createElement('button');
+                    b.textContent = 'COPY';
+                    b.onclick = () => navigator.clipboard.writeText(pre.querySelector('code').textContent).then(() => {
+                        b.textContent = 'COPIED';
+                        setTimeout(() => { b.textContent = 'COPY'; }, 1500);
+                    });
+                    pre.append(b);
+                });
+                if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+                else window.scrollTo(0, 0);
+            } catch {
+                docEl.innerHTML = `<p>This guide is at <a href="${REPO}${page.repoPath}">${page.repoPath}</a>.</p>`;
+            }
+        }
+
+        function go(id, hash) {
+            const url = `?p=${id}${hash || ''}`;
+            history.pushState({ id, hash }, '', url);
+            load(id, hash);
+        }
+
+        window.addEventListener('popstate', () => load(currentId(), location.hash));
+        load(currentId(), location.hash);
+    </script>
+</body>
+</html>

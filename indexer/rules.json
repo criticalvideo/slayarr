@@ -1,0 +1,583 @@
+{
+ "_about": "Word tables for normalize.py, shared so a parser in another language (the apps) can load the same ones. Regexes stay in code. Codes map to [country, language]; a code whose meaning differs between providers keeps its own letters as the language (GE, SW, CH...), so it's never mistaken for yours.",
+ "codes": {
+  "US": [
+   "us",
+   "en"
+  ],
+  "USA": [
+   "us",
+   "en"
+  ],
+  "UK": [
+   "uk",
+   "en"
+  ],
+  "GB": [
+   "uk",
+   "en"
+  ],
+  "CA": [
+   "ca",
+   "en"
+  ],
+  "CAN": [
+   "ca",
+   "en"
+  ],
+  "AU": [
+   "au",
+   "en"
+  ],
+  "NZ": [
+   "nz",
+   "en"
+  ],
+  "IE": [
+   "ie",
+   "en"
+  ],
+  "EN": [
+   null,
+   "en"
+  ],
+  "ENG": [
+   null,
+   "en"
+  ],
+  "ES": [
+   "es",
+   "es"
+  ],
+  "SP": [
+   null,
+   "es"
+  ],
+  "MX": [
+   "mx",
+   "es"
+  ],
+  "LAT": [
+   null,
+   "es"
+  ],
+ "ESP": [
+   null,
+   "es"
+  ],
+ "QB": [
+   "ca",
+   "fr"
+  ],
+  "LATINO": [
+   null,
+   "es"
+  ],
+  "AR": [
+   null,
+   "ar"
+  ],
+  "FR": [
+   "fr",
+   "fr"
+  ],
+  "DE": [
+   "de",
+   "de"
+  ],
+  "IT": [
+   "it",
+   "it"
+  ],
+  "PT": [
+   "pt",
+   "pt"
+  ],
+  "BR": [
+   "br",
+   "pt"
+  ],
+  "NL": [
+   "nl",
+   "nl"
+  ],
+  "TR": [
+   "tr",
+   "tr"
+  ],
+  "PL": [
+   "pl",
+   "pl"
+  ],
+  "RU": [
+   "ru",
+   "ru"
+  ],
+  "GR": [
+   "gr",
+   "el"
+  ],
+  "SE": [
+   "se",
+   "sv"
+  ],
+  "DK": [
+   "dk",
+   "da"
+  ],
+  "FI": [
+   "fi",
+   "fi"
+  ],
+  "IN": [
+   "in",
+   null
+  ],
+  "PK": [
+   "pk",
+   null
+  ],
+  "EX-YU": [
+   null,
+   "sh"
+  ],
+  "EXYU": [
+   null,
+   "sh"
+  ],
+  "HR": [
+   "hr",
+   "hr"
+  ],
+  "ALB": [
+   "al",
+   "sq"
+  ],
+  "AL": [
+   "al",
+   "sq"
+  ],
+  "BG": [
+   "bg",
+   "bg"
+  ],
+  "IR": [
+   "ir",
+   "fa"
+  ],
+  "ID": [
+   "id",
+   "id"
+  ],
+  "MY": [
+   "my",
+   "ms"
+  ],
+  "JP": [
+   "jp",
+   "ja"
+  ],
+  "JA": [
+   null,
+   "ja"
+  ],
+  "KO": [
+   "kr",
+   "ko"
+  ],
+  "KR": [
+   "kr",
+   "ko"
+  ],
+  "CN": [
+   "cn",
+   "zh"
+  ],
+  "HK": [
+   "hk",
+   "zh"
+  ],
+  "TW": [
+   "tw",
+   "zh"
+  ],
+  "HU": [
+   "hu",
+   "hu"
+  ],
+  "TH": [
+   "th",
+   "th"
+  ],
+  "PH": [
+   "ph",
+   "tl"
+  ],
+  "RO": [
+   "ro",
+   "ro"
+  ],
+  "CZ": [
+   "cz",
+   "cs"
+  ],
+  "SK": [
+   "sk",
+   "sk"
+  ],
+  "RS": [
+   "rs",
+   "sr"
+  ],
+  "SI": [
+   "si",
+   "sl"
+  ],
+  "NO": [
+   "no",
+   "nb"
+  ],
+  "VN": [
+   "vn",
+   "vi"
+  ],
+  "AT": [
+   "at",
+   "de"
+  ],
+  "IL": [
+   "il",
+   "he"
+  ],
+  "MA": [
+   "ma",
+   "ar"
+  ],
+  "MT": [
+   "mt",
+   "mt"
+  ],
+  "SOM": [
+   "so",
+   "so"
+  ],
+  "KU": [
+   null,
+   "ku"
+  ],
+  "AF": [
+   null,
+   null
+  ],
+  "BL": [
+   "in",
+   "hi"
+  ],
+  "HINDI": [
+   "in",
+   "hi"
+  ],
+  "TELUGU": [
+   "in",
+   "te"
+  ],
+  "TAMIL": [
+   "in",
+   "ta"
+  ],
+  "MALAYALAM": [
+   "in",
+   "ml"
+  ],
+  "KANNADA": [
+   "in",
+   "kn"
+  ],
+  "PUNJABI": [
+   "in",
+   "pa"
+  ],
+  "MARATHI": [
+   "in",
+   "mr"
+  ],
+  "GUJARATI": [
+   "in",
+   "gu"
+  ],
+  "BANGLA": [
+   "bd",
+   "bn"
+  ],
+  "BENGALI": [
+   null,
+   "bn"
+  ],
+  "GE": [
+   null,
+   "ge"
+  ],
+  "SW": [
+   null,
+   "sw"
+  ],
+  "CH": [
+   null,
+   "ch"
+  ],
+  "SC": [
+   null,
+   "sc"
+  ],
+  "LT": [
+   null,
+   "lt"
+  ]
+ },
+ "bracket_codes": [
+  "US",
+  "USA",
+  "UK",
+  "GB",
+  "CA",
+  "CAN",
+  "AU",
+  "NZ",
+  "IE",
+  "EN",
+  "ENG",
+  "ES",
+  "SP",
+  "MX",
+  "LAT",
+  "LATINO",
+  "AR",
+  "FR",
+  "DE",
+  "IT",
+  "PT",
+  "BR",
+  "NL",
+  "TR",
+  "PL",
+  "RU",
+  "GR",
+  "SE",
+  "DK",
+  "FI",
+  "IN",
+  "PK"
+ ],
+ "prefix_noise": [
+  "PPV",
+  "VIP",
+  "NF",
+  "INI"
+ ],
+ "us_states": [
+  "AK",
+  "AL",
+  "AR",
+  "AZ",
+  "CA",
+  "CO",
+  "CT",
+  "DC",
+  "DE",
+  "FL",
+  "GA",
+  "HI",
+  "IA",
+  "ID",
+  "IL",
+  "IN",
+  "KS",
+  "KY",
+  "LA",
+  "MA",
+  "MD",
+  "ME",
+  "MI",
+  "MN",
+  "MO",
+  "MS",
+  "MT",
+  "NC",
+  "ND",
+  "NE",
+  "NH",
+  "NJ",
+  "NM",
+  "NV",
+  "NY",
+  "OH",
+  "OK",
+  "OR",
+  "PA",
+  "PR",
+  "RI",
+  "SC",
+  "SD",
+  "TN",
+  "TX",
+  "UT",
+  "VA",
+  "VT",
+  "WA",
+  "WI",
+  "WV",
+  "WY"
+ ],
+ "us_context": [
+  "usa",
+  "us",
+  "local",
+  "locals"
+ ],
+ "lang_words": {
+  "espanol": "es",
+  "en espanol": "es",
+  "spanish": "es",
+  "castellano": "es",
+  "latino": "es",
+  "english": "en",
+  "ingles": "en",
+  "french": "fr",
+  "francais": "fr",
+  "portuguese": "pt",
+  "portugues": "pt",
+  "german": "de",
+  "deutsch": "de",
+  "italian": "it",
+  "italiano": "it",
+  "arabic": "ar",
+  "vf": "fr",
+  "vff": "fr"
+ },
+ "quality": {
+  "4k": 4,
+  "uhd": 4,
+  "2160p": 4,
+  "fhd": 3,
+  "1080p": 3,
+  "1080": 3,
+  "hd": 2,
+  "720p": 2,
+  "sd": 1
+ },
+ "bracket_quality": {
+  "hdcam": 1,
+  "cam": 1,
+  "hdts": 1,
+  "ts": 1
+ },
+ "noise": [
+  "50fps",
+  "60fps",
+  "h 265",
+  "h264",
+  "h265",
+  "hevc",
+  "multi",
+  "multi sub",
+  "multisub",
+  "raw",
+  "vip"
+ ],
+ "bracket_noise": [
+  "dub",
+  "dubbed",
+  "en sub",
+  "eng sub",
+  "multi audio",
+  "multi audio sub",
+  "multi lang",
+  "multi language",
+  "multi sub audio",
+  "multi subs",
+  "multu sub",
+  "sub",
+  "subbed",
+  "subs",
+  "und",
+  "vost",
+  "vostfr"
+ ],
+ "backup": [
+  "alt",
+  "alternative",
+  "backup",
+  "bk"
+ ],
+ "placeholders": ["coming soon", "event not started", "event only", "events only", "no event", "no event scheduled", "no event streaming", "no event streaming now", "no events", "no game", "no games", "no live event", "not live", "nothing scheduled", "off air", "offline", "stand by", "standby", "tba", "tbd"],
+ "category_countries": {"AR": ["argentin"], "MA": ["malaysia", "malta"], "UK": ["ukrain"]},
+ "adult_codes": [
+  "XXX"
+ ],
+ "adult_words": [
+  "for adult",
+  "for adults",
+  "adults only",
+  "xxx",
+  "porn",
+  "porno",
+  "adult plus 18",
+  "18 plus",
+  "plus 18"
+ ],
+ "adult_marks": [
+  "🔞"
+ ],
+ "tz_names": {
+  "et": "America/New_York",
+  "est": "America/New_York",
+  "edt": "America/New_York",
+  "ct": "America/Chicago",
+  "cst": "America/Chicago",
+  "cdt": "America/Chicago",
+  "mt": "America/Denver",
+  "mst": "America/Denver",
+  "mdt": "America/Denver",
+  "pt": "America/Los_Angeles",
+  "pst": "America/Los_Angeles",
+  "pdt": "America/Los_Angeles",
+  "uk": "Europe/London",
+  "gmt": "Europe/London",
+  "bst": "Europe/London",
+  "cet": "Europe/Paris",
+  "cest": "Europe/Paris",
+  "eet": "Europe/Helsinki",
+  "eest": "Europe/Helsinki",
+  "utc": "UTC",
+  "z": "UTC",
+  "aest": "Australia/Sydney",
+  "aedt": "Australia/Sydney",
+  "eastern": "America/New_York",
+  "central": "America/Chicago",
+  "mountain": "America/Denver",
+  "pacific": "America/Los_Angeles",
+  "london": "Europe/London",
+  "paris": "Europe/Paris",
+  "rome": "Europe/Rome",
+  "berlin": "Europe/Berlin",
+  "madrid": "Europe/Madrid",
+  "amsterdam": "Europe/Amsterdam",
+  "stockholm": "Europe/Stockholm",
+  "oslo": "Europe/Oslo",
+  "copenhagen": "Europe/Copenhagen",
+  "helsinki": "Europe/Helsinki",
+  "lisbon": "Europe/Lisbon",
+  "sydney": "Australia/Sydney"
+ },
+ "net_zones": {
+  "NL": "Europe/Amsterdam",
+  "FR": "Europe/Paris",
+  "ES": "Europe/Madrid",
+  "SE": "Europe/Stockholm",
+  "NO": "Europe/Oslo",
+  "DK": "Europe/Copenhagen",
+  "FI": "Europe/Helsinki",
+  "IS": "Atlantic/Reykjavik",
+  "VG": "Europe/Oslo"
+ }
+}

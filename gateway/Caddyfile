@@ -1,0 +1,102 @@
+# One entry point for everything: point a browser, a Cloudflare Tunnel or a reverse proxy here.
+# X-Slayarr-Gateway tells the indexer and sidecar a request came through here, not from the
+# sidecar itself (only the sidecar's own direct calls may resolve play links).
+# SITE_ADDRESS=:8080 (default) serves plain HTTP on that port; a domain name instead
+# (tv.example.com) serves HTTPS on 80/443 with an automatic certificate.
+{
+	admin off
+	# Caddy's own messages, and every upstream error or abort, without the request's address or
+	# headers: a URI can carry a key, a play pass or a stream id, and a header an X-Key. No access
+	# log: /remux's addresses would fill it with stream ids (remux keeps its own).
+	log default {
+		format filter {
+			wrap console
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+# Give the indexer a few seconds to reopen its socket during a warm restart.
+# Only replay reads if a connected request failed. Never retry a returned HTTP error.
+(indexer_restart) {
+	lb_try_duration 5s
+	lb_try_interval 100ms
+	lb_retry_match {
+		method GET HEAD
+	}
+}
+
+{$SITE_ADDRESS::8080} {
+	handle /remux/* {
+		reverse_proxy 127.0.0.1:{$REMUX_PORT:9192} {
+			flush_interval -1
+			header_up X-Slayarr-Gateway 1
+			header_up X-Slayarr-Forwarded {http.request.header.X-Forwarded-For}
+		}
+	}
+	# Cast from the server (cast/, optional): a 502 here when it isn't running, and the player
+	# then shows no TV button.
+	handle /cast/* {
+		reverse_proxy 127.0.0.1:{$CAST_PORT:9195} {
+			header_up X-Slayarr-Gateway 1
+			header_up X-Slayarr-Forwarded {http.request.header.X-Forwarded-For}
+		}
+	}
+	handle /idx/* {
+		reverse_proxy 127.0.0.1:{$INDEXER_PORT:9193} {
+			import indexer_restart
+			flush_interval -1
+			header_up X-Slayarr-Gateway 1
+			# What a proxy in front of this one said, if any: Caddy replaces X-Forwarded-For with
+			# who it saw, so behind another proxy everyone would look like they're at home. A new
+			# server only lets someone at home become its owner without the setup code.
+			header_up X-Slayarr-Forwarded {http.request.header.X-Forwarded-For}
+		}
+	}
+	# The Android app, to install by hand: downloads/slayarr.apk (not in git).
+	# A 404 where there isn't one.
+	handle /apk {
+		root * /srv/downloads
+		rewrite * /slayarr.apk
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition "attachment; filename=slayarr.apk"
+		file_server
+	}
+	handle /tv* {
+		reverse_proxy 127.0.0.1:{$INDEXER_PORT:9193} {
+			import indexer_restart
+			header_up X-Slayarr-Gateway 1
+		}
+	}
+	# MCP server for AI assistants (Claude, ChatGPT, Grok).
+	@mcp path /mcp /mcp/
+	handle @mcp {
+		reverse_proxy 127.0.0.1:{$INDEXER_PORT:9193} {
+			flush_interval -1
+			header_up X-Slayarr-Gateway 1
+			header_up X-Slayarr-Forwarded {http.request.header.X-Forwarded-For}
+		}
+	}
+	# OAuth 2.1 discovery for MCP (RFC 9728 / RFC 8414).
+	@oauth_well_known path /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/openid-configuration /.well-known/openid-configuration/*
+	handle @oauth_well_known {
+		reverse_proxy 127.0.0.1:{$INDEXER_PORT:9193} {
+			header_up X-Slayarr-Gateway 1
+		}
+	}
+
+	# Everything else: Dispatcharr when DISPATCHARR_URL is set (its UI and /proxy/vod links
+	# then share this site), otherwise send people to the app. On APP_HOST it's always the app.
+	@dispatcharr expression `"{$DISPATCHARR_URL}" != "" && {http.request.host} != "{$APP_HOST}"`
+	handle @dispatcharr {
+		reverse_proxy {$DISPATCHARR_URL:127.0.0.1:1} {
+			flush_interval -1
+		}
+	}
+	handle {
+		redir * /tv/
+	}
+}

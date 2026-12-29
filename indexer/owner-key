@@ -1,0 +1,20 @@
+#!/usr/local/bin/python3
+"""A new owner's key, for an owner who lost theirs:  docker exec slayarr owner-key "a new key"
+(slayarr-indexer where the parts run as separate containers.)
+It asks the server on this machine, which only takes this from the machine itself."""
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+if len(sys.argv) != 2:
+    sys.exit('usage: owner-key "a new key"   (8 characters or more; quotes if it has spaces)')
+url = f"http://{os.environ.get('LISTEN') or '127.0.0.1:' + (os.environ.get('INDEXER_PORT') or '9193')}/idx/owner"
+try:
+    urllib.request.urlopen(urllib.request.Request(url, data=json.dumps({"key": sys.argv[1]}).encode(), method="POST"), timeout=10)
+except urllib.error.HTTPError as e:
+    sys.exit(json.load(e).get("error", f"the server answered {e.code}"))
+except OSError as e:
+    sys.exit(f"couldn't reach the server on this machine: {e}")
+print("Done. Sign in with it: open the app, type /key and then the key.")
