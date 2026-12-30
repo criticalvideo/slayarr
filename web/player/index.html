@@ -633,18 +633,16 @@
         .cast-cover b { font-size: 18px; font-weight: 600; }
         .ib.on { color: var(--accent); }
 
-        /* ---------- ambient glow: the picture's edges carried straight out, behind the page ---------- */
+        /* ---------- ambient glow: a tiny copy of the picture right behind it, blurred so it spills out ---------- */
         html, body { overflow-x: clip; } /* both: with only one, the glow's sides are something to scroll to */
         .screen { position: relative; }
         .screen .stage { z-index: 1; }
-        /* --bx, --by: the black bars beside or over the picture (a 4:3 show, a wide film); --rx, --ry: how far
-           past the picture the glow goes. All set from the script (glowBox), and --fade-x, --fade-y, how it fades. It's drawn at that size and fades
-           out over it, and it's the player's own, so it scrolls with it. No CSS blur: Safari flickers
-           when a blurred canvas is redrawn, so it's softened as it's drawn (glowDraw). */
-        #ambient { --l: calc(var(--bx, 0px) - var(--rx, 0px)); --t: calc(var(--by, 0px) - var(--ry, 0px));
-            position: absolute; left: var(--l); top: var(--t); width: calc(100% - 2 * var(--l)); height: calc(100% - 2 * var(--t));
-            z-index: 0; pointer-events: none; opacity: 0; transition: opacity .8s; filter: brightness(var(--amb-brightness)) saturate(var(--amb-saturate));
-            -webkit-mask-image: var(--fade-y), var(--fade-x); mask-image: var(--fade-y), var(--fade-x); -webkit-mask-composite: source-in; mask-composite: intersect; }
+        /* --bx, --by: the black bars beside or over the picture (a 4:3 show, a wide film); --reach: how far past
+           the picture the glow goes. Set from the script (glowBox). The copy is the picture's own size and place,
+           so colours line up with it and scroll with it. Keep it no bigger: Safari can flash an unblurred copy of a
+           blurred canvas, and at this size that's hidden behind the picture. */
+        #ambient { position: absolute; left: var(--bx, 0px); top: var(--by, 0px); width: calc(100% - 2 * var(--bx, 0px)); height: calc(100% - 2 * var(--by, 0px)); border-radius: 14px;
+            z-index: 0; pointer-events: none; opacity: 0; transition: opacity .8s; filter: blur(calc(var(--reach, 0px) / 2 + var(--nudge, 0px))) brightness(var(--amb-brightness)) saturate(var(--amb-saturate)); }
         #ambient.on { opacity: var(--amb-opacity); }
         /* While it glows the bars are see-through, and so is the header: it's all around the picture. */
         .top, .stage, .stage video { transition: background-color .8s, border-color .8s; }
@@ -752,7 +750,7 @@
 
     <main class="wrap">
         <div class="screen">
-        <canvas id="ambient" width="16" height="9" aria-hidden="true"></canvas>
+        <canvas id="ambient" width="48" height="27" aria-hidden="true"></canvas>
         <section class="stage" id="stage" hidden>
             <video id="video" playsinline webkit-playsinline x-webkit-airplay="allow" autopictureinpicture preload="auto"></video>
             <div class="overlay" id="overlay">
@@ -2117,102 +2115,50 @@
 
         // ---------------------------------------------------------------- ambient glow
         //
-        // Makes the video feel bigger than it is: the colours at each edge of the picture carry on straight
-        // out past it, lined up with it, and fade. Every few frames the picture is drawn very small
-        // (ambient.pic), then its outer rows, columns and corners are stretched outward on the canvas behind
-        // the player. Each draw only blends in part of the new frame, so colour changes glide.
-        // Drawing a cross-origin video is allowed (only reading its pixels back isn't), so this works for
-        // every source.
+        // Makes the video feel bigger than it is: every few frames the picture is drawn very small on a
+        // canvas right behind the player, and a blur spills its colours out past the edges.
+        // Each draw only blends in part of the new frame, so colour changes glide. Drawing a cross-origin
+        // video is allowed (only reading its pixels back isn't), so this works for every source.
 
         // Two looks to start from; every knob is tunable in Settings › Glow › Tune and saved on
         // this device. Phones get softer values: there the glow sits behind text.
         const PHONE = matchMedia('(max-width: 759px)').matches;
         const GLOW_PRESETS = {
-            Soft: { reach: 0.4, soften: 0.15, fade: 1.5, interval: 66, mix: 0.15, opacity: PHONE ? 0.5 : 0.55, brightness: 1, saturate: 1.4 },
-            Sharp: { reach: 0.25, soften: 0.08, fade: 2, interval: 33, mix: 0.15, opacity: PHONE ? 0.7 : 0.75, brightness: 1.1, saturate: 1.2 },
+            Soft: { reach: 0.4, interval: 66, mix: 0.15, opacity: PHONE ? 0.6 : 0.65, brightness: 1.1, saturate: 1.4 },
+            Sharp: { reach: 0.25, interval: 33, mix: 0.15, opacity: PHONE ? 0.9 : 1, brightness: 1.2, saturate: 1.2 },
         };
         const GLOW_KNOBS = [ // key, label, min, max, step, unit
-            ['reach', 'Reach', 0.05, 1, 0.01, '×'], ['soften', 'Soften', 0, 0.2, 0.005, '×'], ['fade', 'Fade', 0.5, 4, 0.1, ''], ['interval', 'Update', 33, 400, 1, 'ms'],
+            ['reach', 'Reach', 0.05, 1, 0.01, '×'], ['interval', 'Update', 33, 400, 1, 'ms'],
             ['mix', 'Blend new', 0.02, 1, 0.01, ''], ['opacity', 'Opacity', 0, 1, 0.01, ''],
             ['brightness', 'Bright', 0.5, 2, 0.01, '×'], ['saturate', 'Saturate', 0, 3, 0.01, '×'],
         ];
-        const ambient = { on: store('ambient') !== '0', g: $('ambient').getContext('2d'), pic: document.createElement('canvas').getContext('2d'), tmp: document.createElement('canvas').getContext('2d'), last: 0, shown: false, conf: null };
-        // One saved before the glow had a reach was tuned for another look: start again.
-        ambient.conf = (() => { try { const c = JSON.parse(store('glow') || '{}'); return { ...GLOW_PRESETS.Sharp, ...(c.reach ? c : {}) }; } catch { return { ...GLOW_PRESETS.Sharp }; } })();
+        const ambient = { on: store('ambient') !== '0', g: $('ambient').getContext('2d'), last: 0, shown: false, conf: null };
+        // One saved for an earlier glow (no reach, or a fade) was tuned for another look: start again.
+        ambient.conf = (() => { try { const c = JSON.parse(store('glow') || '{}'); return { ...GLOW_PRESETS.Sharp, ...(c.reach && !c.fade ? c : {}) }; } catch { return { ...GLOW_PRESETS.Sharp }; } })();
 
         function applyGlow(save) {
             const c = ambient.conf, root = document.documentElement.style;
             root.setProperty('--amb-opacity', c.opacity);
             root.setProperty('--amb-brightness', c.brightness);
             root.setProperty('--amb-saturate', c.saturate);
-            // Strong at the picture, gone at the end, by a curve: straight pieces of a fade show as stripes
-            // where they meet. A higher `fade` falls off sooner.
-            const at = (a, k) => `rgb(0 0 0 / ${((1 - k / 16) ** c.fade).toFixed(3)}) calc(${a} * ${(1 - k / 16).toFixed(4)})`, steps = [...Array(17).keys()];
-            for (const [ax, way] of [['x', '90deg'], ['y', '180deg']]) {
-                const r = `var(--r${ax}, 0px)`;
-                root.setProperty('--fade-' + ax, `linear-gradient(${way}, ${steps.map((k) => at(r, k)).reverse().join(', ')}, ${steps.map((k) => at(r, k).replace('calc(', 'calc(100% - ')).join(', ')})`);
-            }
             glowBox();
             if (ambient.shown && video.paused) glowDraw(1); // tuned while paused: show it
             if (save) store('glow', JSON.stringify(c));
         }
-        // Where the picture sits in the player (what's left of it on each side is bars), and the glow
-        // around it: `reach` × the picture's height on every side, in whole squares of the small copy.
+        // Where the picture sits in the player (what's left of it on each side is bars), and how far the glow goes.
         function glowBox() {
             const w = stage.clientWidth, h = stage.clientHeight, ar = video.videoWidth / video.videoHeight || 16 / 9;
             const pw = Math.min(w, h * ar), ph = Math.min(h, w / ar);
-            const cols = 96, rows = Math.max(4, Math.round(cols / ar));
-            const out = Math.max(1, Math.round(rows * ambient.conf.reach));
             const root = document.documentElement.style, px = (k, n) => root.setProperty(k, n.toFixed(1) + 'px');
-            px('--bx', (w - pw) / 2); px('--by', (h - ph) / 2);
-            px('--rx', pw * out / cols); px('--ry', ph * out / rows);
-            const c = $('ambient'), p = ambient.pic.canvas;
-            if (p.width === cols && p.height === rows && ambient.out === out) return;
-            p.width = cols; p.height = rows; ambient.out = out;
-            c.width = ambient.tmp.canvas.width = cols + 2 * out; c.height = ambient.tmp.canvas.height = rows + 2 * out;
-            if (ambient.shown) glowDraw(1); // new size: starts clean, paused or not
+            px('--bx', (w - pw) / 2); px('--by', (h - ph) / 2); px('--reach', ph * ambient.conf.reach);
         }
         function glowDraw(mix) {
-            const { g, pic, out } = ambient, { width: w, height: h } = pic.canvas;
-            const bx = ambient.bars.x * video.videoWidth, by = ambient.bars.y * video.videoHeight;
-            try {
-                pic.globalAlpha = mix;
-                pic.drawImage(video, bx, by, video.videoWidth - 2 * bx, video.videoHeight - 2 * by, 0, 0, w, h);
-            } catch { return; }
-            // Three by three: the picture in the middle, its outer rows and columns stretched out from it.
-            const X = [[0, 1, 0, out], [0, w, out, w], [w - 1, 1, out + w, out]], Y = [[0, 1, 0, out], [0, h, out, h], [h - 1, 1, out + h, out]];
-            for (const [sx, sw, dx, dw] of X) for (const [sy, sh, dy, dh] of Y) g.drawImage(pic.canvas, sx, sy, sw, sh, dx, dy, dw, dh);
-            // Stretched like that alone, every small bright spot on an edge is a spike. So neighbours are mixed,
-            // near ones then further ones, across and down: colours melt into each other (over `soften` × the
-            // picture's width) but stay where they are. Done here since Safari can't blur on a canvas, and
-            // flickers blurring one in CSS.
-            let from = g, to = ambient.tmp;
-            const u = ambient.conf.soften * w / 3.26; // the four rounds add up to a blur 3.26 × u wide
-            for (const d of [u / 2, u, u * 2, u * 4]) for (const [x, y] of [[d, 0], [0, d]]) {
-                for (const [a, n] of [[1, 0], [1 / 3, -1], [1 / 4, 1]]) { to.globalAlpha = a; to.drawImage(from.canvas, x * n, y * n); }
-                [from, to] = [to, from];
-            }
-            g.globalAlpha = 1; // eight passes: it ends on the canvas it started on
+            ambient.g.globalAlpha = mix;
+            try { ambient.g.drawImage(video, 0, 0, 48, 27); } catch { return; }
+            // Safari goes on showing the old blurred copy until its style changes: a hair more blur, every other time.
+            $('ambient').style.setProperty('--nudge', (ambient.odd = !ambient.odd) ? '.01px' : '0px');
         }
-        // Black bars that are part of the video itself (a wide film saved as 16:9) would leave nothing to
-        // carry outward, so the glow starts from the picture inside them. Looked for every 2 s in a tiny
-        // copy: lines dark but for a channel's logo, on both sides. The smallest seen counts, so a dark
-        // scene can't pass for bars. A video from another site can't be read, and is taken as it is.
-        function glowBars() {
-            const N = 72, g = ambient.look || (ambient.look = Object.assign(document.createElement('canvas'), { width: N, height: N }).getContext('2d', { willReadFrequently: true }));
-            let d;
-            try { g.drawImage(video, 0, 0, N, N); d = g.getImageData(0, 0, N, N).data; } catch { return; }
-            const dark = (line, step, i) => { let lit = 0; for (let k = 0; k < N; k++) { const o = (i * line + k * step) * 4; if (Math.max(d[o], d[o + 1], d[o + 2]) > 26) lit++; } return lit < N * 0.12; };
-            const bar = (line, step) => { let n = 0; while (n < N / 4 && dark(line, step, n) && dark(line, step, N - 1 - n)) n++; return n; };
-            const y = bar(N, 1), x = bar(1, N), b = ambient.bars;
-            if (y >= N / 4 || x >= N / 4) return; // a dark scene: says nothing
-            const least = (old, n) => Math.min(b.seen ? old : 1, n && (n + 0.5) / N); // half a line more: its soft edge
-            Object.assign(b, { x: least(b.x, x), y: least(b.y, y), seen: true });
-        }
-        const glowNew = () => { ambient.bars = { x: 0, y: 0, seen: false }; ambient.looked = 0; };
-        glowNew();
         applyGlow(false);
-        video.addEventListener('emptied', glowNew);
         new ResizeObserver(glowBox).observe(stage);
         video.addEventListener('resize', glowBox); // the picture's own size: known, or changed
         function ambientTick(now) {
@@ -2222,7 +2168,6 @@
             const show = ambient.on && !stage.hidden && video.readyState >= 2 && !Cast.active && !TV.active && !video.webkitCurrentPlaybackTargetIsWireless;
             if (show !== ambient.shown) { $('ambient').classList.toggle('on', show); ambient.shown = show; }
             if (!show || video.paused || isFs() || scrollY > $('stage').offsetHeight + 200) return; // nor scrolled out of sight
-            if (now - ambient.looked > 2000) { ambient.looked = now; glowBars(); }
             glowDraw(ambient.conf.mix);
         }
         requestAnimationFrame(ambientTick); // rAF stops by itself while the page is hidden
