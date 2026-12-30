@@ -322,3 +322,9 @@ With the one image, pull the new one and start it again (INSTALL.md). From a che
 
 AGPL-3.0: see `LICENSE`. Run it, change it, share it; if you hand out or host a changed version,
 its source has to be open too.
+
+The image also carries other people's programs, each under its own license:
+[FFmpeg](https://ffmpeg.org) (GPL-3.0, [BtbN's build and its source](https://github.com/BtbN/FFmpeg-Builds)),
+[Caddy](https://github.com/caddyserver/caddy) and
+[cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0),
+[lancert](https://github.com/lucor/lancert-cli) (MIT), and Python on Debian.

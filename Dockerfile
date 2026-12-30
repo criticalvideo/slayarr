@@ -36,6 +36,7 @@ RUN apt-get -o Acquire::Retries=5 update \
  && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "$FFMPEG_BASE-$([ "$TARGETARCH" = arm64 ] && echo linuxarm64 || echo linux64)-gpl-8.1.tar.xz" -o /tmp/ffmpeg.tar.xz \
  && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp \
  && mv /tmp/ffmpeg-*/bin/ffmpeg /tmp/ffmpeg-*/bin/ffprobe /usr/local/bin/ \
+ && mv /tmp/ffmpeg-*/LICENSE.txt /usr/local/bin/LICENSE.ffmpeg \
  && rm -rf /tmp/ffmpeg* \
  && apt-get purge -y curl xz-utils && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* \
@@ -54,6 +55,7 @@ COPY web /web
 COPY gateway/Caddyfile /etc/caddy/Caddyfile
 COPY image/start.py gateway/home.sh /app/
 COPY --from=lancert /out/ /usr/local/bin/
+COPY LICENSE /app/LICENSE
 COPY indexer/owner-key /usr/local/bin/owner-key
 RUN chmod +x /usr/local/bin/owner-key
 

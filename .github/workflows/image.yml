@@ -53,9 +53,13 @@ jobs:
             echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
           echo "built=$(date -u +'%Y-%m-%d %H:%M')" >> "$GITHUB_OUTPUT"
+      # No build record (in the image, the log or a file beside it): nobody needs one, and it
+      # copies the whole push event.
       - uses: docker/build-push-action@v6
+        env: { BUILDX_METADATA_PROVENANCE: disabled, DOCKER_BUILD_RECORD_UPLOAD: "false" }
         with:
           context: .
+          provenance: false
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.name.outputs.tags }}
