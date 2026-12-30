@@ -639,8 +639,8 @@
         .screen .stage { z-index: 1; }
         /* --bx, --by: the black bars beside or over the picture (a 4:3 show, a wide film); --rx, --ry: how far
            past the picture the glow goes. All set from the script (glowBox). It's drawn at that size and fades
-           out over it, and it's the player's own, so it scrolls with it. Nothing is blurred: a small canvas
-           shown large is smooth already, and Safari flickers when a blurred one is redrawn. */
+           out over it, and it's the player's own, so it scrolls with it. No CSS blur: Safari flickers
+           when a blurred canvas is redrawn, so it's softened as it's drawn (glowDraw). */
         #ambient { --l: calc(var(--bx, 0px) - var(--rx, 0px)); --t: calc(var(--by, 0px) - var(--ry, 0px));
             position: absolute; left: var(--l); top: var(--t); width: calc(100% - 2 * var(--l)); height: calc(100% - 2 * var(--t));
             z-index: 0; pointer-events: none; opacity: 0; transition: opacity .8s; filter: brightness(var(--amb-brightness)) saturate(var(--amb-saturate));
@@ -2138,7 +2138,7 @@
             ['mix', 'Blend new', 0.02, 1, 0.01, ''], ['opacity', 'Opacity', 0, 1, 0.01, ''],
             ['brightness', 'Bright', 0.5, 2, 0.01, '×'], ['saturate', 'Saturate', 0, 3, 0.01, '×'],
         ];
-        const ambient = { on: store('ambient') !== '0', g: $('ambient').getContext('2d'), pic: document.createElement('canvas').getContext('2d'), last: 0, shown: false, conf: null };
+        const ambient = { on: store('ambient') !== '0', g: $('ambient').getContext('2d'), pic: document.createElement('canvas').getContext('2d'), tmp: document.createElement('canvas').getContext('2d'), last: 0, shown: false, conf: null };
         // One saved before the glow had a reach was tuned for another look: start again.
         ambient.conf = (() => { try { const c = JSON.parse(store('glow') || '{}'); return { ...GLOW_PRESETS.Sharp, ...(c.reach ? c : {}) }; } catch { return { ...GLOW_PRESETS.Sharp }; } })();
 
@@ -2163,7 +2163,7 @@
             const c = $('ambient'), p = ambient.pic.canvas;
             if (p.width === cols && p.height === rows && ambient.out === out) return;
             p.width = cols; p.height = rows; ambient.out = out;
-            c.width = cols + 2 * out; c.height = rows + 2 * out;
+            c.width = ambient.tmp.canvas.width = cols + 2 * out; c.height = ambient.tmp.canvas.height = rows + 2 * out;
             if (ambient.shown) glowDraw(1); // new size: starts clean, paused or not
         }
         function glowDraw(mix) {
@@ -2176,6 +2176,15 @@
             // Three by three: the picture in the middle, its outer rows and columns stretched out from it.
             const X = [[0, 1, 0, out], [0, w, out, w], [w - 1, 1, out + w, out]], Y = [[0, 1, 0, out], [0, h, out, h], [h - 1, 1, out + h, out]];
             for (const [sx, sw, dx, dw] of X) for (const [sy, sh, dy, dh] of Y) g.drawImage(pic.canvas, sx, sy, sw, sh, dx, dy, dw, dh);
+            // Stretched like that alone, every small bright spot on an edge is a spike. So neighbours are mixed
+            // (each square with the ones 1, 2, then 4 away, across and down): colours melt into each other but
+            // stay where they are. Done here since Safari can't blur on a canvas, and flickers blurring one in CSS.
+            let from = g, to = ambient.tmp;
+            for (const d of [1, 2, 4]) for (const [x, y] of [[d, 0], [0, d]]) {
+                for (const [a, n] of [[1, 0], [1 / 3, -1], [1 / 4, 1]]) { to.globalAlpha = a; to.drawImage(from.canvas, x * n, y * n); }
+                [from, to] = [to, from];
+            }
+            g.globalAlpha = 1; // six passes: it ends on the canvas it started on
         }
         // Black bars that are part of the video itself (a wide film saved as 16:9) would leave nothing to
         // carry outward, so the glow starts from the picture inside them. Looked for every 2 s in a tiny
