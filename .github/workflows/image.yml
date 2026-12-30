@@ -69,4 +69,6 @@ jobs:
       - name: Tell the servers
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "slayarr ${GITHUB_REF_NAME#v}" --notes "$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+        run: |  # the checkout step drops the tag's message, so fetch the tag again
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "slayarr ${GITHUB_REF_NAME#v}" --notes "$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
