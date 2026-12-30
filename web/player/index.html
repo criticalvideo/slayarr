@@ -638,14 +638,12 @@
         .screen { position: relative; }
         .screen .stage { z-index: 1; }
         /* --bx, --by: the black bars beside or over the picture (a 4:3 show, a wide film); --rx, --ry: how far
-           past the picture the glow goes. All set from the script (glowBox). It's drawn at that size and fades
+           past the picture the glow goes. All set from the script (glowBox), and --fade-x, --fade-y, how it fades. It's drawn at that size and fades
            out over it, and it's the player's own, so it scrolls with it. No CSS blur: Safari flickers
            when a blurred canvas is redrawn, so it's softened as it's drawn (glowDraw). */
         #ambient { --l: calc(var(--bx, 0px) - var(--rx, 0px)); --t: calc(var(--by, 0px) - var(--ry, 0px));
             position: absolute; left: var(--l); top: var(--t); width: calc(100% - 2 * var(--l)); height: calc(100% - 2 * var(--t));
             z-index: 0; pointer-events: none; opacity: 0; transition: opacity .8s; filter: brightness(var(--amb-brightness)) saturate(var(--amb-saturate));
-            --fade-y: linear-gradient(transparent, rgb(0 0 0 / .12) calc(var(--ry, 0px) * .3), rgb(0 0 0 / .42) calc(var(--ry, 0px) * .65), #000 var(--ry, 0px), #000 calc(100% - var(--ry, 0px)), rgb(0 0 0 / .42) calc(100% - var(--ry, 0px) * .65), rgb(0 0 0 / .12) calc(100% - var(--ry, 0px) * .3), transparent);
-            --fade-x: linear-gradient(90deg, transparent, rgb(0 0 0 / .12) calc(var(--rx, 0px) * .3), rgb(0 0 0 / .42) calc(var(--rx, 0px) * .65), #000 var(--rx, 0px), #000 calc(100% - var(--rx, 0px)), rgb(0 0 0 / .42) calc(100% - var(--rx, 0px) * .65), rgb(0 0 0 / .12) calc(100% - var(--rx, 0px) * .3), transparent);
             -webkit-mask-image: var(--fade-y), var(--fade-x); mask-image: var(--fade-y), var(--fade-x); -webkit-mask-composite: source-in; mask-composite: intersect; }
         #ambient.on { opacity: var(--amb-opacity); }
         /* While it glows the bars are see-through, and so is the header: it's all around the picture. */
@@ -2130,11 +2128,11 @@
         // this device. Phones get softer values: there the glow sits behind text.
         const PHONE = matchMedia('(max-width: 759px)').matches;
         const GLOW_PRESETS = {
-            Soft: { reach: 0.4, detail: 16, interval: 66, mix: 0.15, opacity: PHONE ? 0.5 : 0.55, brightness: 1, saturate: 1.4 },
-            Sharp: { reach: 0.25, detail: 36, interval: 33, mix: 0.1, opacity: PHONE ? 0.7 : 0.75, brightness: 1.1, saturate: 1.2 },
+            Soft: { reach: 0.4, soften: 0.15, fade: 1.5, interval: 66, mix: 0.15, opacity: PHONE ? 0.5 : 0.55, brightness: 1, saturate: 1.4 },
+            Sharp: { reach: 0.25, soften: 0.08, fade: 2, interval: 33, mix: 0.15, opacity: PHONE ? 0.7 : 0.75, brightness: 1.1, saturate: 1.2 },
         };
         const GLOW_KNOBS = [ // key, label, min, max, step, unit
-            ['reach', 'Reach', 0.05, 1, 0.01, '×'], ['detail', 'Detail', 6, 160, 1, ''], ['interval', 'Update', 33, 400, 1, 'ms'],
+            ['reach', 'Reach', 0.05, 1, 0.01, '×'], ['soften', 'Soften', 0, 0.2, 0.005, '×'], ['fade', 'Fade', 0.5, 4, 0.1, ''], ['interval', 'Update', 33, 400, 1, 'ms'],
             ['mix', 'Blend new', 0.02, 1, 0.01, ''], ['opacity', 'Opacity', 0, 1, 0.01, ''],
             ['brightness', 'Bright', 0.5, 2, 0.01, '×'], ['saturate', 'Saturate', 0, 3, 0.01, '×'],
         ];
@@ -2147,7 +2145,15 @@
             root.setProperty('--amb-opacity', c.opacity);
             root.setProperty('--amb-brightness', c.brightness);
             root.setProperty('--amb-saturate', c.saturate);
+            // Strong at the picture, gone at the end, by a curve: straight pieces of a fade show as stripes
+            // where they meet. A higher `fade` falls off sooner.
+            const at = (a, k) => `rgb(0 0 0 / ${((1 - k / 16) ** c.fade).toFixed(3)}) calc(${a} * ${(1 - k / 16).toFixed(4)})`, steps = [...Array(17).keys()];
+            for (const [ax, way] of [['x', '90deg'], ['y', '180deg']]) {
+                const r = `var(--r${ax}, 0px)`;
+                root.setProperty('--fade-' + ax, `linear-gradient(${way}, ${steps.map((k) => at(r, k)).reverse().join(', ')}, ${steps.map((k) => at(r, k).replace('calc(', 'calc(100% - ')).join(', ')})`);
+            }
             glowBox();
+            if (ambient.shown && video.paused) glowDraw(1); // tuned while paused: show it
             if (save) store('glow', JSON.stringify(c));
         }
         // Where the picture sits in the player (what's left of it on each side is bars), and the glow
@@ -2155,7 +2161,7 @@
         function glowBox() {
             const w = stage.clientWidth, h = stage.clientHeight, ar = video.videoWidth / video.videoHeight || 16 / 9;
             const pw = Math.min(w, h * ar), ph = Math.min(h, w / ar);
-            const cols = Math.round(ambient.conf.detail), rows = Math.max(4, Math.round(cols / ar));
+            const cols = 96, rows = Math.max(4, Math.round(cols / ar));
             const out = Math.max(1, Math.round(rows * ambient.conf.reach));
             const root = document.documentElement.style, px = (k, n) => root.setProperty(k, n.toFixed(1) + 'px');
             px('--bx', (w - pw) / 2); px('--by', (h - ph) / 2);
@@ -2176,15 +2182,17 @@
             // Three by three: the picture in the middle, its outer rows and columns stretched out from it.
             const X = [[0, 1, 0, out], [0, w, out, w], [w - 1, 1, out + w, out]], Y = [[0, 1, 0, out], [0, h, out, h], [h - 1, 1, out + h, out]];
             for (const [sx, sw, dx, dw] of X) for (const [sy, sh, dy, dh] of Y) g.drawImage(pic.canvas, sx, sy, sw, sh, dx, dy, dw, dh);
-            // Stretched like that alone, every small bright spot on an edge is a spike. So neighbours are mixed
-            // (each square with the ones 1, 2, then 4 away, across and down): colours melt into each other but
-            // stay where they are. Done here since Safari can't blur on a canvas, and flickers blurring one in CSS.
+            // Stretched like that alone, every small bright spot on an edge is a spike. So neighbours are mixed,
+            // near ones then further ones, across and down: colours melt into each other (over `soften` × the
+            // picture's width) but stay where they are. Done here since Safari can't blur on a canvas, and
+            // flickers blurring one in CSS.
             let from = g, to = ambient.tmp;
-            for (const d of [1, 2, 4]) for (const [x, y] of [[d, 0], [0, d]]) {
+            const u = ambient.conf.soften * w / 3.26; // the four rounds add up to a blur 3.26 × u wide
+            for (const d of [u / 2, u, u * 2, u * 4]) for (const [x, y] of [[d, 0], [0, d]]) {
                 for (const [a, n] of [[1, 0], [1 / 3, -1], [1 / 4, 1]]) { to.globalAlpha = a; to.drawImage(from.canvas, x * n, y * n); }
                 [from, to] = [to, from];
             }
-            g.globalAlpha = 1; // six passes: it ends on the canvas it started on
+            g.globalAlpha = 1; // eight passes: it ends on the canvas it started on
         }
         // Black bars that are part of the video itself (a wide film saved as 16:9) would leave nothing to
         // carry outward, so the glow starts from the picture inside them. Looked for every 2 s in a tiny
