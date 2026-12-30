@@ -1,6 +1,6 @@
 # Railguns: TVs in another house
 
-**Not available yet.** We're still testing. There's no board to buy and nothing to download.
+**It's early.** We're still testing, and there's no finished board to buy. You get a board and [put the software on it yourself](https://github.com/criticalvideo/slayarr-railgun).
 
 A railgun is a small board you plug in at someone else's house. It finds their TVs, and those join your list. You tap their TV, and what you picked starts playing. They don't touch a thing.
 
@@ -9,7 +9,8 @@ A railgun is a small board you plug in at someone else's house. It finds their T
 ## What you'll need
 
 - A slayarr server they can reach over `https` ([how](tunnel.md))
-- An ESP32-S3 board with the railgun software, and a USB charger
+- An ESP32-S3 N16R8 or a Seeed Studio XIAO ESP32C6, and a USB charger
+- A computer, once, to [put the software on it](https://github.com/criticalvideo/slayarr-railgun#put-the-program-on-it)
 
 ## Set one up
 
