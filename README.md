@@ -4,6 +4,12 @@
 
 <p align="center"><img src=".github/slayarr.webp" width="720" alt="Typing departed on a TV with a remote takes 39 clicks. In slayarr, tapping MOVIES, typing parted and tapping The Departed takes 8 taps, and it's playing on the TV." /></p>
 
+<p align="center">
+  <img src=".github/search.webp" width="31%" alt="On an iPhone, typing brakingbad in the TV tab finds Breaking Bad." />
+  <img src=".github/sports.webp" width="31%" alt="The SPORTS tab: today's games with scores, odds and the channels each one is on." />
+  <img src=".github/player.webp" width="31%" alt="The player: Predators at Lightning, with the win chances and betting numbers under the video." />
+</p>
+
 <p align="center"><a href="INSTALL.md"><b>Install it</b></a> · <a href="https://slayarr.com">slayarr.com</a> · <a href="https://slayarr.com/docs/">Docs</a></p>
 
 ## What's in here

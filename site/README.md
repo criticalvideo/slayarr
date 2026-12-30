@@ -42,9 +42,3 @@ Each feature on the home page shows a drawing until there's a recording for it. 
 `docs/` draws `INSTALL.md` and `docs/*.md`, the one copy (the groups in the side list are `GROUPS` in its page), with `md.js` (as much Markdown as those
 files use: check the page after adding a new kind of thing to them). `install/` redirects to
 `docs/?p=install`.
-
-## Hidden from search engines for now
-
-`_headers` tells Cloudflare Pages to send `X-Robots-Tag: noindex, nofollow` with every page, so
-Google and the rest leave the site out. The site still works for anyone with the link. When it's
-ready to be found, delete `_headers` and push.
