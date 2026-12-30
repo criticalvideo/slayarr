@@ -664,16 +664,16 @@
                 -webkit-backdrop-filter: blur(calc(var(--amb-blur) * var(--amb-scale))); backdrop-filter: blur(calc(var(--amb-blur) * var(--amb-scale))); }
         }
         /* Phones: the player is edge to edge, so a glow just around it would be a sliver.
-           Instead the colours go up behind the header and down behind the details, fading out from
-           the player's bottom edge. It's the player's own, so it scrolls away with it. How far down
-           follows the blur: a sharper glow stays closer to the picture. Where there are bars it
-           spreads into them and fades out, so it has no hard edge (--side, --rise). */
+           Instead the colours go down behind the details, fading out from the player's bottom edge.
+           They stop at its top edge: behind the header they looked like a smudge by the logo. It's
+           the player's own, so it scrolls away with it. How far down follows the blur: a sharper
+           glow stays closer to the picture. Where there are bars it spreads into them and fades
+           out, so it has no hard edge (--side, --rise). */
         @media (max-width: 759px) {
             #ambient { --reach: clamp(48px, calc(var(--amb-blur) * 7.5), 45vh); --side: min(var(--bx, 0px), 48px); --rise: min(var(--by, 0px), 48px);
-                top: calc(var(--by, 0px) - 48px); height: calc(var(--h) + 48px + var(--reach)); left: calc(var(--bx, 0px) - var(--side)); width: calc(var(--w) + 2 * var(--side)); transform: none;
+                top: calc(var(--by, 0px) - var(--rise)); height: calc(var(--h) + var(--rise) + var(--reach)); left: calc(var(--bx, 0px) - var(--side)); width: calc(var(--w) + 2 * var(--side)); transform: none;
                 --fade: linear-gradient(transparent, #000 var(--rise), #000 calc(100% - var(--reach)), transparent), linear-gradient(90deg, transparent, #000 var(--side), #000 calc(100% - var(--side)), transparent);
                 -webkit-mask-image: var(--fade); mask-image: var(--fade); -webkit-mask-composite: source-in; mask-composite: intersect; }
-            .top { background: transparent; }
         }
         .panel, .meta, .notice { position: relative; z-index: 1; } /* above the glow */
         @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
