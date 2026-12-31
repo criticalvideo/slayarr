@@ -18,7 +18,7 @@ Endpoints (GET unless it says POST, optionally prefixed with /remux):
                                   download, as fast as it comes (TS is otherwise paced to playback);
                                   frames=1 (fMP4): the first picture of a fragment every few seconds is
                                   kept as it goes by, for frame.jpg below (a cast's remote)
-  /hls/start?src=URL&sid=ID[&t=SEC][&audio=N][&sub=N][&hevc=1][&ts=1][&fill=0][&lead=0][&title=..][&fx=..][&eq=..][&party=ROOM]
+  /hls/start?src=URL&sid=ID[&t=SEC][&audio=N][&sub=N][&hevc=1][&ts=1][&fill=0][&lead=0][&title=..][&fx=..][&eq=..][&party=ROOM][&v=N]
                                   start an HLS session; returns its playlist path + start time
       fill=0                      a live channel's playlist as ffmpeg writes it, as before gap filling.
                                   Otherwise it's ours (LiveFill): a dropped connection carries on in
@@ -1007,10 +1007,27 @@ def fx_key(fx):
     return ";".join(x for x in (",".join(toks), eq) if x)
 
 
+def version(q):
+    v = (q.get("v") or [""])[0]
+    return v if re.fullmatch(r"[0-9]{1,6}", v) else ""
+
+
+def versioned(text, v):
+    """A playlist whose segments have ?v=N on their addresses. A player starting again under the same
+    sid with other settings gets the same names, and its browser would play the ones it kept."""
+    if not v:
+        return text
+    text = re.sub(r"(?m)^([^#\s]\S*\.(?:ts|m4s))$", rf"\1?v={v}", text)
+    return re.sub(r'(#EXT-X-MAP:URI="[^"?]+)"', rf'\1?v={v}"', text)
+
+
 def fx_filter(fx):
     # Downmix first (works for any layout, and for live channels that switch 2.0/5.1), so
     # everything after runs on two channels. Built from ints and booleans only.
     chain = ["aresample=ochl=stereo" + (":clev=2:slev=0.35" if fx["voice"] else "")]
+    if fx["voice"]:
+        # Dolby (AC-3, E-AC-3) frames carry their own mix levels, and ffmpeg takes those over ours.
+        chain.insert(0, "asidedata=mode=delete:type=DOWNMIX_INFO")
     for i, g in enumerate(fx["eq"] or ()):
         if not g:
             continue
@@ -1167,6 +1184,7 @@ class Session:
         self.vod = None
         self.upstream = None  # what a /file relay is reading from
         self.fx = ""
+        self.v = ""         # /hls/start's v=: on every segment's address (versioned)
         self.party = False  # a watch party's stream, shared by everyone in the room
         self.url = ""       # the source it was started for (a party's is checked on joining)
         self.answer = {}    # a VOD session's /hls/start reply, for the next viewer of a party
@@ -5340,6 +5358,7 @@ class Handler(BaseHTTPRequestHandler):
                 proc = sess.fill.start()
                 with _feeds_lock, _sessions_lock:
                     sess.fx = fx_str
+                    sess.v = version(q)
                     self.tag(sess, q, "hls", vmode, amode, info, old)
                     _sessions[sid] = sess
                     if direct_slot:
@@ -5383,6 +5402,7 @@ class Handler(BaseHTTPRequestHandler):
                                             stderr=subprocess.PIPE)
                     sess = Session(sid, proc, vtt, out_dir, session_tag(q, sid))
                     sess.fx = fx_str
+                    sess.v = version(q)
                     self.tag(sess, q, "hls", vmode, amode, info, old)
                     _sessions[sid] = sess
                     if direct_slot:
@@ -5535,6 +5555,7 @@ class Handler(BaseHTTPRequestHandler):
                               vod_fmp4(info["video"], vmode) and not ts, hdr)
             sess.start = 0.0
             sess.fx = fx_key(fx)
+            sess.v = "" if party else version(q)
             sess.party, sess.url = party, strip_lease(url)
             self.tag(sess, q, "hls-party" if party else "hls-vod", vmode, amode, info, old)
             _sessions[sid] = sess
@@ -5780,7 +5801,7 @@ class Handler(BaseHTTPRequestHandler):
             log(f"[{s.label}] {name}: couldn't take the segment apart ({type(e).__name__}: {e})")
             return self.fail(502, "could not produce segment")
         if name.endswith(".m3u8"):
-            text = data.decode("utf-8")
+            text = versioned(data.decode("utf-8"), s.v)
             # Players treat a growing EVENT playlist like live and start near its end; we
             # want the beginning (where the viewer asked to start).
             if "#EXT-X-PLAYLIST-TYPE:EVENT" in text and "#EXT-X-START" not in text:
@@ -5857,7 +5878,7 @@ class Handler(BaseHTTPRequestHandler):
                 start = 0
             if start > 0:
                 text = text.replace("#EXTM3U\n", f"#EXTM3U\n#EXT-X-START:TIME-OFFSET={start:.3f},PRECISE=YES\n", 1)
-            data, ctype, cache = text.encode(), "application/vnd.apple.mpegurl", "no-cache"
+            data, ctype, cache = versioned(text, s.v).encode(), "application/vnd.apple.mpegurl", "no-cache"
         elif sub and int(sub[1]) in [k for k, *_ in s.vod.subs]:
             k = int(sub[1])
             if sub[3] == "m3u8" and sub[2] is None:

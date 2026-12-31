@@ -190,7 +190,7 @@ or Settings › Odds › Advanced analytics; for everyone: `/admin kalshi off`, 
 ## Audio: boost, leveler, EQ, clear voice
 
 Settings › Audio in the player. On a computer the browser does it (instantly, with Web Audio).
-Safari, iPhone and AirPlay can't process HLS sound in the page, so there (and on a Chromecast)
+Safari, iPhone and AirPlay can't process HLS sound in the page, so there (and on a TV you cast to)
 the sidecar does it (feature `server_audio`): boost in steps (+3/+6/+9 dB), the same leveler and
 EQ, and **Clear voice** (centre channel up, surrounds down; shown for tracks with more than two
 channels, also on a computer). Changes apply when you close Settings: the video restarts where

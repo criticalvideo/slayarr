@@ -422,6 +422,15 @@ class TestCasts(unittest.TestCase):
         self.tv.report({"type": "notification", "name": "itemPlayedToEnd", "item": {"uuid": self.tv.item}})
         time.sleep(0.2)
 
+    def test_the_players_sound_settings_go_to_the_converter(self):
+        item = {"src": "https://tv.example/idx/play/movie/one?p=pass", "fx": "boost6,level", "eq": "1,0,0,0,0,0,0,0,0,-3"}
+        c = server.CASTS[self.dev["id"]] = server.Cast(self.dev, server.cast_items({"items": [item]}))
+        c.start(0, 0.0)
+        start = self.conv.asked("/remux/hls/start")[0]
+        self.assertEqual((start["fx"], start["eq"]), (item["fx"], item["eq"]))
+        bad = server.cast_items({"items": [{**item, "fx": "volume=9", "eq": "1;2"}]})[0]
+        self.assertFalse({"fx", "eq"} & set(bad))
+
     def test_the_tv_gets_the_converters_hls_on_the_home_address(self):
         c, st = self.cast("one", t=42.0)
         self.assertNotEqual(st["state"], "error", st)

@@ -296,6 +296,10 @@ window.Casts = (() => {
 
     // items: [{src, title, live, ref}], the first from t seconds. Resolves once the TV has it.
     async function cast(id, items, t) {
+        // The player's boost, leveler, EQ and clear voice, as the server takes them (audioServer there).
+        let fx = {};
+        try { fx = JSON.parse(localStorage.getItem('audioServer') || '{}'); } catch { }
+        items = items.map((it) => ({ ...it, ...fx }));
         const st = await ask('play', { device: id }, { items, t: Math.max(0, t || 0) });
         if (st.state === 'error') throw new Error(st.error || "the TV didn't take it");
         refresh();

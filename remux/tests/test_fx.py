@@ -64,7 +64,8 @@ class Chain(unittest.TestCase):
 
     def test_each_token(self):
         self.assertEqual(self.chain(fx="boost3"), "aresample=ochl=stereo,volume=3dB," + self.LIMIT)
-        self.assertEqual(self.chain(fx="voice"), "aresample=ochl=stereo:clev=2:slev=0.35," + self.LIMIT)
+        self.assertEqual(self.chain(fx="voice"), "asidedata=mode=delete:type=DOWNMIX_INFO,"
+                         "aresample=ochl=stereo:clev=2:slev=0.35," + self.LIMIT)
         self.assertEqual(self.chain(fx="level"), "aresample=ochl=stereo,acompressor=threshold=0.01:ratio=8:"
                          "knee=3.16:attack=3:release=250:makeup=11.2:detection=peak," + self.LIMIT)
 
@@ -74,6 +75,21 @@ class Chain(unittest.TestCase):
             "aresample=ochl=stereo", "lowshelf=f=31:t=s:w=1:g=3", "equalizer=f=125:t=q:w=1.1:g=-2",
             "equalizer=f=8000:t=q:w=1.1:g=4", "highshelf=f=16000:t=s:w=1:g=5",
             server.FX_LEVEL, "volume=9dB", self.LIMIT])
+
+
+class Versioned(unittest.TestCase):
+    """A player starting again with other settings gets new addresses for the same segments."""
+
+    def test_playlist(self):
+        text = '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:2.0,\nseg00000.m4s\n#EXTINF:2.0,\nseg00001.ts\nvideo.m3u8\n'
+        self.assertEqual(server.versioned(text, ""), text)
+        self.assertEqual(server.versioned(text, "2"), '#EXTM3U\n#EXT-X-MAP:URI="init.mp4?v=2"\n#EXTINF:2.0,\n'
+                         'seg00000.m4s?v=2\n#EXTINF:2.0,\nseg00001.ts?v=2\nvideo.m3u8\n')
+
+    def test_v(self):
+        self.assertEqual(server.version(q(v="3")), "3")
+        for bad in ("", "a", '1"', "1\n#EXT", "1234567"):
+            self.assertEqual(server.version(q(v=bad)), "", bad)
 
 
 class Commands(unittest.TestCase):
@@ -141,6 +157,20 @@ class Ffmpeg(unittest.TestCase):
                            capture_output=True, text=True)
         a = json.loads(p.stdout)["streams"][0]
         self.assertEqual((a["codec_name"], a["channels"]), ("aac", 2), layout)
+
+    def test_voice_on_dolby(self):
+        # Speech in the centre comes up on Dolby 5.1 too, whose frames carry mix levels of their own.
+        src = os.path.join(os.environ["WORK_DIR"], "dolby.mkv")
+        level = {}
+        for codec in ("ac3", "eac3"):
+            subprocess.run([server.FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i",
+                            "sine=f=440:d=2,volume=-20dB,pan=5.1|FC=c0", "-c:a", codec, src], check=True)
+            for voice in (False, True):
+                af = server.fx_filter({"boost": 0, "level": False, "voice": voice, "eq": None})
+                p = subprocess.run([server.FFMPEG, "-i", src, "-af", af + ",volumedetect", "-f", "null", "-"],
+                                   capture_output=True, text=True)
+                level[voice] = float(p.stderr.split("mean_volume: ")[1].split(" dB")[0])
+            self.assertGreater(level[True] - level[False], 6, codec)
 
     def test_layouts(self):
         every = {"boost": 9, "level": True, "voice": True, "eq": (3, 0, -2, 0, 0, 0, 0, 0, 4, 5)}

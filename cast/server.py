@@ -1141,7 +1141,7 @@ class Cast:
             # A DVR recording is HLS too, played as a VOD from where it's asked (growing or finished).
             self.sid = "tv" + secrets.token_hex(5)
             self.offset, self.reload = 0.0, False
-            q = {"src": link, "sid": self.sid, "tag": self.label, "audio": -1, "hevc": 0, "ts": 1, "fill": 1, "title": title}
+            q = {"src": link, "sid": self.sid, "tag": self.label, "audio": -1, "hevc": 0, "ts": 1, "fill": 1, "title": title, **({} if dvr else sound(item))}
             if dvr:
                 q["t"] = f"{t:.3f}"
             r = ask(remux("hls/start", q), 75)
@@ -1158,7 +1158,7 @@ class Cast:
             self.sid = "cast" + secrets.token_hex(5)
             self.offset, self.reload = (0.0, False) if live else (t, True)
             # frames=1: the converter keeps what a picture of it needs as it goes by (frame, for a remote).
-            url = remux("stream", {"src": link, "sid": self.sid, "tag": self.label, "t": f"{self.offset:.3f}", "audio": -1, "hevc": 0, "fmt": "mp4", "title": title, "frames": 1})
+            url = remux("stream", {"src": link, "sid": self.sid, "tag": self.label, "t": f"{self.offset:.3f}", "audio": -1, "hevc": 0, "fmt": "mp4", "title": title, "frames": 1, **sound(item)})
             if not live:
                 self._length(remux("probe", {"src": link, "hevc": 0}), needed=True)
             log(f"[{self.label}] cast to {self.dev['name']} (chromecast): {title!r} at {t:.0f}s, {len(self.items) - i - 1} after it")
@@ -1167,7 +1167,7 @@ class Cast:
         # AirPlay takes only HLS. A movie with a keyframe index comes whole (vod): the TV starts at t
         # and seeks in it. Otherwise it's made from t on, and a seek starts it again.
         self.sid = "tv" + secrets.token_hex(5)
-        q = {"src": link, "sid": self.sid, "tag": self.label, "audio": -1, "hevc": 1, "title": title, "fill": int(item.get("fill", True))}
+        q = {"src": link, "sid": self.sid, "tag": self.label, "audio": -1, "hevc": 1, "title": title, "fill": int(item.get("fill", True)), **({} if dvr else sound(item))}
         if not live:
             q["t"] = f"{t:.3f}"
         r = ask(remux("hls/start", q), 75)
@@ -1202,7 +1202,8 @@ class Cast:
         hevc = self.dev["id"] not in NO_HEVC
         self.sid = "tv" + secrets.token_hex(5)
         q = {"src": link, "sid": self.sid, "tag": self.label, "audio": -1, "hevc": int(hevc), "ts": 1, "title": title,
-             "fill": int(self.items[i].get("fill", True))}
+             "fill": int(self.items[i].get("fill", True)),
+             **({} if "/play/dvr/" in link else sound(self.items[i]))}
         if not live:
             q["t"] = f"{t:.3f}"
         r = ask(remux("hls/start", q), 75)
@@ -1659,8 +1660,15 @@ def cast_items(body):
         skips, sub = str(it.get("skips") or ""), it.get("sub")
         out.append({"src": it["src"], "title": str(it.get("title") or "")[:200], "live": bool(it.get("live")), "ref": it.get("ref"),
                     "skips": skips if re.fullmatch(r"[\w-]+/[\w-]+", skips) else "", "fill": it.get("fill") != 0,
-                    **({"sub": sub} if type(sub) is int and 0 <= sub < 100 else {})})
+                    **({"sub": sub} if type(sub) is int and 0 <= sub < 100 else {}), **sound(it)})
     return out
+
+
+def sound(it):
+    """An item's audio effects as the converter takes them (fx=, eq=); anything else is left out."""
+    fx, eq = str(it.get("fx") or ""), str(it.get("eq") or "")
+    return {**({"fx": fx} if re.fullmatch(r"(?:boost[369]|level|voice)(?:,(?:boost[369]|level|voice)){0,2}", fx) else {}),
+            **({"eq": eq} if re.fullmatch(r"-?\d{1,2}(?:,-?\d{1,2}){9}", eq) else {})}
 
 
 # ---------------------------------------------------------------- the HTTP side
