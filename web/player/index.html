@@ -2125,7 +2125,7 @@
         // this device. Phones get softer values: there the glow sits behind text.
         const PHONE = matchMedia('(max-width: 759px)').matches;
         const GLOW_PRESETS = {
-            Soft: { reach: 0.4, interval: 66, mix: 0.15, opacity: PHONE ? 0.6 : 0.65, brightness: 1.1, saturate: 1.4 },
+            Soft: { reach: 0.4, interval: 66, mix: 0.5, opacity: PHONE ? 0.5 : 0.54, brightness: 1.21, saturate: 1.4 },
             Sharp: { reach: 0.15, interval: 33, mix: 1, opacity: PHONE ? 0.9 : 1, brightness: 1.2, saturate: 1.2 },
         };
         const GLOW_KNOBS = [ // key, label, min, max, step, unit
