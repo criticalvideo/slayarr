@@ -42,3 +42,8 @@ Each feature on the home page shows a drawing until there's a recording for it. 
 `docs/` draws `INSTALL.md` and `docs/*.md`, the one copy (the groups in the side list are `GROUPS` in its page), with `md.js` (as much Markdown as those
 files use: check the page after adding a new kind of thing to them). `install/` redirects to
 `docs/?p=install`.
+
+## Search engines
+
+`sitemap.xml` lists the home page and each guide, and `robots.txt` points to it. Add a line to the sitemap
+when `GROUPS` gets a new guide.
