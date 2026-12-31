@@ -64,6 +64,9 @@
         const navEl = document.getElementById('docs-nav');
         const docEl = document.getElementById('doc');
         const pagerEl = document.getElementById('doc-pager');
+        // One address per guide for search engines: /docs/ and ?p=install are the same page.
+        const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' });
+        document.head.append(canonical);
 
         const currentId = () => {
             const p = new URLSearchParams(location.search).get('p');
@@ -124,6 +127,7 @@
             drawNav(page.id);
             drawPager(page.id);
             document.title = `${page.title} · slayarr docs`;
+            canonical.href = `https://slayarr.com/docs/?p=${page.id}`;
             try {
                 let text = cache.get(page.id);
                 if (text == null) {
