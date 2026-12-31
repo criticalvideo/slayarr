@@ -2118,7 +2118,7 @@
         //
         // Makes the video feel bigger than it is: every few frames the picture is drawn very small on a
         // canvas right behind the player, and a blur spills its colours out past the edges.
-        // Each draw only blends in part of the new frame, so colour changes glide. Drawing a cross-origin
+        // With `mix` under 1 a draw blends in only part of the new frame, so colour changes glide. Drawing a cross-origin
         // video is allowed (only reading its pixels back isn't), so this works for every source.
 
         // Two looks to start from; every knob is tunable in Settings › Glow › Tune and saved on
@@ -2126,7 +2126,7 @@
         const PHONE = matchMedia('(max-width: 759px)').matches;
         const GLOW_PRESETS = {
             Soft: { reach: 0.4, interval: 66, mix: 0.15, opacity: PHONE ? 0.6 : 0.65, brightness: 1.1, saturate: 1.4 },
-            Sharp: { reach: 0.25, interval: 33, mix: 0.15, opacity: PHONE ? 0.9 : 1, brightness: 1.2, saturate: 1.2 },
+            Sharp: { reach: 0.15, interval: 33, mix: 1, opacity: PHONE ? 0.9 : 1, brightness: 1.2, saturate: 1.2 },
         };
         const GLOW_KNOBS = [ // key, label, min, max, step, unit
             ['reach', 'Reach', 0.05, 1, 0.01, '×'], ['interval', 'Update', 33, 400, 1, 'ms'],
