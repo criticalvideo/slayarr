@@ -581,6 +581,33 @@ def ffmpeg_version():
 
 
 ENCODER = detect_encoder()
+# A new process's first resize on the card compiles the driver's code for it (5 s on a GTX 1080),
+# unless it's kept: the default place is the home folder, and the converter's user has none.
+os.environ.setdefault("CUDA_CACHE_PATH", os.path.join(WORK_DIR, "cuda"))
+GPU_READS = set()  # codecs this card converts without the picture leaving it (warm_gpu)
+
+
+def warm_gpu():
+    """Which codecs the card can take the whole way, tried on a second of each, as real video goes:
+    decoded, deinterlaced or shrunk, and encoded on it. What it can't (an older card, a codec not
+    here) is still shrunk by the CPU. It also fills CUDA_CACHE_PATH, so the first viewer doesn't wait."""
+    if ENCODER != "nvenc":
+        return
+    for codec, make in (("hevc", ["-pix_fmt", "yuv420p10le", "-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "log-level=error"]),
+                        ("mpeg2video", ["-pix_fmt", "yuv420p", "-c:v", "mpeg2video", "-flags", "+ildct+ilme"])):
+        video = {"stream": 0, "codec": codec, "pix_fmt": make[1], "interlaced": codec == "mpeg2video"}
+        try:
+            clip = subprocess.run([FFMPEG, "-v", "error", "-nostdin", "-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=24:d=1"]
+                                  + make + ["-f", "matroska", "pipe:1"], capture_output=True, timeout=60, check=True).stdout
+            subprocess.run([FFMPEG, "-v", "error"] + GPU_INPUT + ["-i", "pipe:0"] + video_args(video, "transcode", True)
+                           + ["-f", "null", "-"], input=clip, capture_output=True, timeout=60, check=True)
+            GPU_READS.add(codec)
+        except (OSError, subprocess.SubprocessError) as e:
+            why = (getattr(e, "stderr", None) or b"").decode(errors="replace").strip()[-200:]
+            log(f"the GPU can't convert {codec} by itself, the CPU helps: {why or type(e).__name__}")
+    log(f"converted on the GPU alone: {', '.join(sorted(GPU_READS)) or 'nothing'}")
+
+
 VERSION = ffmpeg_version()
 
 
@@ -940,7 +967,8 @@ def summarize(raw):
                 fps = round(int(num) / int(den), 3) if num.isdigit() and den.isdigit() and int(den) else None
                 video = dict(base, profile=s.get("profile"), pix_fmt=s.get("pix_fmt"), fps=fps,
                              width=s.get("width") or 0, height=s.get("height") or 0,
-                             transfer=s.get("color_transfer"))
+                             transfer=s.get("color_transfer"),
+                             interlaced=s.get("field_order") in ("tt", "bb", "tb", "bt"))
         elif kind == "audio":
             track = dict(base, channels=s.get("channels"), layout=s.get("channel_layout"))
             sig = (track["codec"], track["language"], track["title"], track["channels"])
@@ -1869,7 +1897,16 @@ class Pacer:
                     raise BrokenPipeError("client went away")
 
 
-def input_args(url, t, vmode, pace=False, piped=False, live=False, reconnect=True):
+GPU_INPUT = ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]  # decoded pictures stay on the card
+
+
+def on_gpu(video, vmode):
+    """Can the card do all of this conversion (warm_gpu)? Then no picture goes to the CPU and back."""
+    return bool(video) and vmode == "transcode" and ENCODER == "nvenc" and video["codec"] in GPU_READS \
+        and video.get("pix_fmt") in ("yuv420p", "yuv420p10le")
+
+
+def input_args(url, t, vmode, video=None, pace=False, piped=False, live=False, reconnect=True):
     """piped: the source comes on stdin (feed_jump), already at t, so there's no seek.
     reconnect=False: a live channel's dropped connection ends ffmpeg (LiveFill starts the next)."""
     cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-progress", "pipe:2", "-stats_period", "1"]
@@ -1886,7 +1923,12 @@ def input_args(url, t, vmode, pace=False, piped=False, live=False, reconnect=Tru
     if pace:
         cmd += ["-readrate", "1", "-readrate_initial_burst", str(int(PACE_AHEAD) or 30)]
     if vmode == "transcode" and ENCODER == "nvenc":
-        cmd += ["-hwaccel", "cuda"]
+        if on_gpu(video, vmode):
+            cmd += GPU_INPUT
+        elif not video or video["codec"] != "av1":
+            # Not AV1: asked for the card, ffmpeg takes a decoder that has no other way, and on a
+            # card without AV1 (before the RTX 30s) nothing comes out at all.
+            cmd += ["-hwaccel", "cuda"]
     # -copyts keeps the source's timestamps so we can report where the stream
     # really starts (the keyframe at/before t) and subtitle cues line up with it.
     cmd += ["-copyts", "-noaccurate_seek"]
@@ -1962,13 +2004,63 @@ def feed_jump(proc, url, head, offset, tag=""):
             pass
 
 
-def video_args(video, vmode):
+_hdr_tables = {}  # HDR transfer -> its .cube file, None where this ffmpeg can't make one
+
+
+def hdr_table(transfer):
+    """HDR's colours looked up in a table (ffmpeg's lut3d) instead of worked out for every pixel: that
+    was too slow for 60 fps, even with a GPU beside it. ffmpeg makes the table itself, once (0.1 s),
+    by mapping a picture of every colour, 36 steps of each. peak=10: films are graded for 1000 nits."""
+    if transfer not in _hdr_tables:
+        path = os.path.join(WORK_DIR, f"{transfer}.cube")
+        try:
+            raw = subprocess.run([FFMPEG, "-v", "error", "-nostdin", "-f", "lavfi", "-i", "haldclutsrc=level=6", "-frames:v", "1", "-vf",
+                                  f"format=gbrp16le,setparams=range=pc:color_primaries=bt2020:color_trc={transfer}:colorspace=gbr,"
+                                  "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0:peak=10,"
+                                  "zscale=t=bt709,format=gbrp16le,format=rgb48le", "-f", "rawvideo", "pipe:1"],
+                                 capture_output=True, timeout=20, check=True).stdout
+            rows = [f"{r / 65535:.5f} {g / 65535:.5f} {b / 65535:.5f}\n" for r, g, b in struct.iter_unpack("<3H", raw)]
+            if len(rows) != 36 ** 3:
+                raise ValueError(f"{len(rows)} colours")
+            part = f"{path}.{threading.get_ident()}"
+            with open(part, "w") as f:
+                f.writelines(["LUT_3D_SIZE 36\n"] + rows)
+            os.replace(part, path)
+        except (OSError, ValueError, struct.error, subprocess.SubprocessError) as e:
+            log(f"no HDR table, HDR is converted pale: {type(e).__name__}")
+            path = None
+        _hdr_tables[transfer] = path
+    return _hdr_tables[transfer]
+
+
+def video_args(video, vmode, gpu=None):
+    """gpu: whether the pictures are on the card (input_args); None works it out."""
     cmd = ["-map", f"0:{video['stream']}"]
     if vmode == "copy":
         return cmd + ["-c:v", "copy"]
-    cmd += ["-vf", "scale=-2:'min(ih,1080)',format=yuv420p", "-g", "48"]
+    gpu = on_gpu(video, vmode) if gpu is None else gpu
+    # HDR in ordinary colours, or it looks washed out. Not 4K at 60 fps with only a CPU: a six-core
+    # one can't keep up with that (0.85x), and pale is better than stopping.
+    heavy = not gpu and (video.get("height") or 0) > 1080 and (video.get("fps") or 0) > 30
+    hdr = video.get("transfer") in ("smpte2084", "arib-std-b67") and not heavy and hdr_table(video["transfer"])
+    # Interlaced (1080i channels): one picture from each pair of fields, or movement shows as combs.
+    vf = [("bwdif_cuda" if gpu else "bwdif") + "=mode=send_frame:deint=interlaced"] if video.get("interlaced") else []
+    if gpu:
+        vf.append(f"scale_cuda=-2:'min(ih,1080)':format={'p010le' if hdr else 'yuv420p'}")
+        if hdr:  # the card has no such table: the CPU does it, on the small picture
+            vf.append("hwdownload,format=p010le")
+    else:
+        vf.append("scale=-2:'min(ih,1080)'")
+    if hdr:
+        vf += ["scale=in_color_matrix=bt2020:in_range=tv", "format=gbrp10le", f"lut3d=file={hdr}:interp=tetrahedral",
+               "scale=out_color_matrix=bt709:out_range=tv", "format=yuv420p",
+               "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"]
+    elif not gpu:
+        vf.append("format=yuv420p")
+    cmd += ["-vf", ",".join(vf), "-g", "48"]
     if ENCODER == "nvenc":
-        return cmd + ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23",
+        # forced-idr: a keyframe asked for (-force_key_frames) is one a segment can start on.
+        return cmd + ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-forced-idr", "1",
                       "-b:v", "0", "-maxrate", "12M", "-bufsize", "24M", "-profile:v", "high"]
     return cmd + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
                   "-maxrate", "12M", "-bufsize", "24M", "-profile:v", "high"]
@@ -1983,7 +2075,7 @@ def subtitle_args(info, sub_idx, vtt_path):
 def build_cmd(url, info, t, audio_idx, sub_idx, hevc_ok, vtt_path, fmt, fx=None, piped=False):
     video = info["video"]
     vmode = video_plan(video, hevc_ok)
-    cmd = input_args(url, t, vmode, piped=piped, live=not info.get("duration"))
+    cmd = input_args(url, t, vmode, video, piped=piped, live=not info.get("duration"))
     # An MP4 of something with an end, from its start (a download, a film), is timed by ffmpeg: a
     # rewind's broadcast clock jumps, and kept (-copyts) it made a 24 s clip say 2 h, stopped
     # in the first second. Its header waits for packets (delay_moov) so the AAC's description,
@@ -2086,7 +2178,7 @@ def build_hls_cmd(url, info, t, audio_idx, sub_idx, hevc_ok, out_dir, live, aac_
     video = info["video"]
     vmode = "copy" if record and video else video_plan(video, hevc_ok)
     # Paced like /stream so a paused or abandoned session doesn't pull the whole movie.
-    cmd = input_args(url, t, vmode, pace=PACE_AHEAD > 0 and not live, piped=piped, live=live, reconnect=run is None)
+    cmd = input_args(url, t, vmode, video, pace=PACE_AHEAD > 0 and not live, piped=piped, live=live, reconnect=run is None)
     # Apple requires fMP4 segments for HEVC; MPEG-TS everywhere else (its first PTS
     # gives us the exact start time). Not live H.264 in fMP4: tried 2026-11-11, and in Safari on
     # an iPhone no H.264 channel started (the sound arriving switches the phone's audio hardware,
@@ -2165,7 +2257,7 @@ def build_vod_cmd(url, info, segs, j, audio_idx, sub_idx, hevc_ok, out_dir, tag,
     # ffmpeg seeks an MKV with B-frames 3/23 s earlier than asked (its guess at the decode
     # delay), which lands on the keyframe before and puts every segment one slot early.
     lead = 0.05 + (3 / 23 if "matroska" in (info.get("container") or "") else 0)
-    cmd = input_args(url, segs[j][0] + lead if j else 0.0, vmode, piped=piped)
+    cmd = input_args(url, segs[j][0] + lead if j else 0.0, vmode, video, piped=piped)
     # The segment muxer measures split times from the start of its output (keyframe j);
     # forced keyframes (when transcoding) use the source timeline (-copyts).
     start = segs[j][0]
@@ -6199,6 +6291,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     threading.Thread(target=reaper, daemon=True).start()
     threading.Thread(target=vod_flow, daemon=True).start()
+    threading.Thread(target=warm_gpu, daemon=True).start()
     log(f"listening on {LISTEN} | {VERSION} | encoder={ENCODER} | pace_ahead={PACE_AHEAD}s")
     log(f"extra hosts={sorted(ALLOWED_HOSTS)} origins={sorted(ALLOWED_ORIGINS)} upstream={UPSTREAM or '(as given)'}")
     try:
