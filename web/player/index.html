@@ -44,6 +44,7 @@
 
         html, body { margin: 0; }
         html { touch-action: manipulation; } /* no double-tap zoom: taps land at once (pinch still works) */
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* or iOS enlarges the text on turning sideways, and keeps some of it big on turning back */
         body {
             min-height: 100vh; min-height: 100svh;
             background: var(--bg);
